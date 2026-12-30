@@ -25,6 +25,7 @@ import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
 import { ChecklistScreen } from './src/screens/ChecklistScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
 
 type ConfirmState = {
   title: string;
@@ -39,6 +40,7 @@ const PlanivaShell: React.FC = () => {
     isHydrated,
     profile,
     user,
+    isAuthenticated,
     events,
     expenses,
     checklist,
@@ -53,14 +55,15 @@ const PlanivaShell: React.FC = () => {
     deleteExpense,
     logEventTicketExpense,
     registerUser,
+    loginUser,
     signOutUser,
     updateProfile,
     resetAllData,
   } = usePlaniva();
 
   const [activeTab, setActiveTab] = useState<TabKey>('home');
-  const [showRegisterScreen, setShowRegisterScreen] = useState(false);
-  const [hasDismissedRegister, setHasDismissedRegister] = useState(false);
+  const [authScreen, setAuthScreen] = useState<'login' | 'register' | null>(null);
+  const [hasDismissedAuth, setHasDismissedAuth] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [eventFormVisible, setEventFormVisible] = useState(false);
   const [editingEvent, setEditingEvent] = useState<FestivalEvent | null>(null);
@@ -195,9 +198,37 @@ const PlanivaShell: React.FC = () => {
     );
   }
 
-  const shouldShowRegister = showRegisterScreen || (!user && !hasDismissedRegister);
+  const effectiveAuthScreen: 'login' | 'register' | null =
+    authScreen ?? (!isAuthenticated && !hasDismissedAuth ? 'login' : null);
 
-  if (shouldShowRegister) {
+  if (effectiveAuthScreen === 'login') {
+    return (
+      <View style={styles.outerShell}>
+        <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+          <StatusBar style="dark" />
+          <LoginScreen
+            existingUser={user}
+            onLogin={(email, password) => {
+              const res = loginUser(email, password);
+              if (res.ok) {
+                setAuthScreen(null);
+                setHasDismissedAuth(true);
+                showToast('Signed in securely');
+              }
+              return res;
+            }}
+            onSwitchToRegister={() => setAuthScreen('register')}
+            onSkip={() => {
+              setAuthScreen(null);
+              setHasDismissedAuth(true);
+            }}
+          />
+        </SafeAreaView>
+      </View>
+    );
+  }
+
+  if (effectiveAuthScreen === 'register') {
     return (
       <View style={styles.outerShell}>
         <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -206,13 +237,14 @@ const PlanivaShell: React.FC = () => {
             existingUser={user}
             onRegister={(name, email, password) => {
               registerUser(name, email, password);
-              setShowRegisterScreen(false);
-              setHasDismissedRegister(true);
+              setAuthScreen(null);
+              setHasDismissedAuth(true);
               showToast(`Welcome, ${name}!`);
             }}
+            onSwitchToLogin={() => setAuthScreen('login')}
             onSkip={() => {
-              setShowRegisterScreen(false);
-              setHasDismissedRegister(true);
+              setAuthScreen(null);
+              setHasDismissedAuth(true);
             }}
           />
         </SafeAreaView>
@@ -235,7 +267,9 @@ const PlanivaShell: React.FC = () => {
               onOpenEvent={(evt) => setSelectedEventId(evt.id)}
               onAddEvent={() => openAddEvent()}
               onOpenSettings={() => setSettingsVisible(true)}
-              onOpenRegister={() => setShowRegisterScreen(true)}
+              onOpenRegister={() =>
+                setAuthScreen(isAuthenticated ? 'register' : 'login')
+              }
               onJumpToTab={setActiveTab}
             />
           )}
@@ -344,15 +378,21 @@ const PlanivaShell: React.FC = () => {
           visible={settingsVisible}
           profile={profile}
           user={user}
+          isAuthenticated={isAuthenticated}
           onClose={() => setSettingsVisible(false)}
+          onOpenLogin={() => {
+            setSettingsVisible(false);
+            setAuthScreen('login');
+          }}
           onOpenRegister={() => {
             setSettingsVisible(false);
-            setShowRegisterScreen(true);
+            setAuthScreen('register');
           }}
           onSignOut={() => {
             signOutUser();
             setSettingsVisible(false);
-            setShowRegisterScreen(true);
+            setHasDismissedAuth(false);
+            setAuthScreen('login');
             showToast('Signed out');
           }}
           onSave={(patch) => {

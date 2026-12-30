@@ -20,25 +20,22 @@ import {
 import { createSeedState } from '../data/seed';
 import { loadPlanivaState, savePlanivaState } from '../utils/storage';
 import { detectClashes, addDaysISO } from '../utils/date';
+import {
+  generateSalt,
+  hashPasswordSalted,
+  timingSafeEqual,
+  verifyPassword,
+} from '../utils/auth';
 
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
-
-/** Simple local-only non-cryptographic digest so raw passwords are not stored in AsyncStorage */
-function hashPasswordDemo(password: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < password.length; i++) {
-    hash ^= password.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `demo-${(hash >>> 0).toString(16)}`;
 }
 
 interface PlanivaContextValue {
   isHydrated: boolean;
   profile: StudentProfile;
   user: RegisteredUser | null;
+  isAuthenticated: boolean;
   festivals: Festival[];
   events: FestivalEvent[];
   expenses: ExpenseItem[];
@@ -69,8 +66,12 @@ interface PlanivaContextValue {
   deleteChecklistItem: (id: string) => void;
   resetChecklistChecks: () => void;
 
-  // Account registration
+  // Account authentication
   registerUser: (name: string, email: string, password: string) => void;
+  loginUser: (
+    email: string,
+    password: string
+  ) => { ok: boolean; error?: string };
   signOutUser: () => void;
 
   // Profile & reset
@@ -259,15 +260,18 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     (name: string, email: string, password: string) => {
       const cleanName = name.trim();
       const cleanEmail = email.trim().toLowerCase();
+      const salt = generateSalt(16);
       const newUser: RegisteredUser = {
         name: cleanName,
         email: cleanEmail,
-        passwordHash: hashPasswordDemo(password),
+        passwordHash: hashPasswordSalted(password, salt),
+        passwordSalt: salt,
         registeredAt: new Date().toISOString(),
       };
       setState((prev) => ({
         ...prev,
         user: newUser,
+        isAuthenticated: true,
         profile: {
           ...prev.profile,
           studentName: cleanName || prev.profile.studentName,
@@ -277,10 +281,61 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
+  const loginUser = useCallback(
+    (email: string, password: string): { ok: boolean; error?: string } => {
+      const cleanEmail = email.trim().toLowerCase();
+      const currentUser = state.user;
+      if (!currentUser) {
+        return {
+          ok: false,
+          error: 'No registered account found on this device. Please create one first.',
+        };
+      }
+      const emailMatches = timingSafeEqual(
+        cleanEmail,
+        currentUser.email.trim().toLowerCase()
+      );
+      const passwordMatches = verifyPassword(
+        password,
+        currentUser.passwordHash,
+        currentUser.passwordSalt
+      );
+      if (!emailMatches || !passwordMatches) {
+        return {
+          ok: false,
+          error: 'Invalid email or password.',
+        };
+      }
+      // Transparently upgrade legacy Prompt 3 unsalted hash on successful login
+      const nextUser: RegisteredUser = currentUser.passwordSalt
+        ? currentUser
+        : (() => {
+            const salt = generateSalt(16);
+            return {
+              ...currentUser,
+              passwordSalt: salt,
+              passwordHash: hashPasswordSalted(password, salt),
+            };
+          })();
+
+      setState((prev) => ({
+        ...prev,
+        user: nextUser,
+        isAuthenticated: true,
+        profile: {
+          ...prev.profile,
+          studentName: nextUser.name || prev.profile.studentName,
+        },
+      }));
+      return { ok: true };
+    },
+    [state.user]
+  );
+
   const signOutUser = useCallback(() => {
     setState((prev) => ({
       ...prev,
-      user: null,
+      isAuthenticated: false,
     }));
   }, []);
 
@@ -348,6 +403,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       isHydrated,
       profile: state.profile,
       user: state.user,
+      isAuthenticated: state.isAuthenticated,
       festivals: derivedFestivals,
       events: state.events,
       expenses: state.expenses,
@@ -372,6 +428,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteChecklistItem,
       resetChecklistChecks,
       registerUser,
+      loginUser,
       signOutUser,
       updateProfile,
       resetAllData,
@@ -400,6 +457,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteChecklistItem,
       resetChecklistChecks,
       registerUser,
+      loginUser,
       signOutUser,
       updateProfile,
       resetAllData,

@@ -17,6 +17,7 @@ import { RegisteredUser } from '../types';
 interface RegisterScreenProps {
   existingUser?: RegisteredUser | null;
   onRegister: (name: string, email: string, password: string) => void;
+  onSwitchToLogin?: () => void;
   onSkip: () => void;
 }
 
@@ -48,6 +49,7 @@ function getPasswordStrength(password: string): {
 export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   existingUser,
   onRegister,
+  onSwitchToLogin,
   onSkip,
 }) => {
   const [name, setName] = useState(existingUser?.name ?? '');
@@ -312,19 +314,28 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           </Pressable>
 
           {/* Secondary Action */}
-          <Pressable
-            onPress={onSkip}
-            style={({ pressed }) => [
-              styles.secondaryBtn,
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Text style={styles.secondaryBtnText}>
-              {existingUser
-                ? 'Return to Planner'
-                : 'Continue exploring without an account'}
-            </Text>
-          </Pressable>
+          {onSwitchToLogin ? (
+            <View style={styles.switchRow}>
+              <Text style={styles.switchText}>Already have an account? </Text>
+              <Pressable onPress={onSwitchToLogin} hitSlop={6}>
+                <Text style={styles.switchLink}>Sign in</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              onPress={onSkip}
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={styles.secondaryBtnText}>
+                {existingUser
+                  ? 'Return to Planner'
+                  : 'Continue exploring without an account'}
+              </Text>
+            </Pressable>
+          )}
         </View>
 
         {/* Perks Strip */}
@@ -537,6 +548,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.indigo,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 4,
+  },
+  switchText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  switchLink: {
+    fontSize: 13,
+    color: colors.indigo,
+    fontWeight: '800',
   },
   perksRow: {
     flexDirection: 'row',

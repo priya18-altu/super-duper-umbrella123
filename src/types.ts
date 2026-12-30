@@ -87,12 +87,14 @@ export interface RegisteredUser {
   name: string;
   email: string;
   passwordHash: string;
+  passwordSalt?: string;
   registeredAt: string;
 }
 
 export interface PlanivaState {
   profile: StudentProfile;
   user: RegisteredUser | null;
+  isAuthenticated: boolean;
   festivals: Festival[];
   events: FestivalEvent[];
   expenses: ExpenseItem[];

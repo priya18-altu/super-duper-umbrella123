@@ -21,7 +21,9 @@ interface SettingsModalProps {
   visible: boolean;
   profile: StudentProfile;
   user: RegisteredUser | null;
+  isAuthenticated: boolean;
   onClose: () => void;
+  onOpenLogin: () => void;
   onOpenRegister: () => void;
   onSignOut: () => void;
   onSave: (patch: Partial<StudentProfile>) => void;
@@ -32,7 +34,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   visible,
   profile,
   user,
+  isAuthenticated,
   onClose,
+  onOpenLogin,
   onOpenRegister,
   onSignOut,
   onSave,
@@ -117,28 +121,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <View style={styles.accountCard}>
               <View style={styles.accountIcon}>
                 <Ionicons
-                  name={user ? 'person-circle' : 'person-add-outline'}
-                  size={24}
-                  color={user ? colors.success : colors.indigo}
+                  name={
+                    user && isAuthenticated
+                      ? 'shield-checkmark'
+                      : user
+                        ? 'person-circle'
+                        : 'person-add-outline'
+                  }
+                  size={23}
+                  color={
+                    user && isAuthenticated
+                      ? colors.success
+                      : user
+                        ? colors.warning
+                        : colors.indigo
+                  }
                 />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.accountTitle}>
-                  {user ? user.name : 'No account registered'}
+                  {user
+                    ? `${user.name}${isAuthenticated ? ' · Signed in' : ' · Signed out'}`
+                    : 'Guest mode'}
                 </Text>
                 <Text style={styles.accountSub} numberOfLines={1}>
-                  {user ? user.email : 'Register with name, email & password'}
+                  {user ? user.email : 'Sign in or register with email & password'}
                 </Text>
               </View>
-              <Pressable onPress={onOpenRegister} style={styles.accountBtn}>
+              <Pressable
+                onPress={user && !isAuthenticated ? onOpenLogin : onOpenRegister}
+                style={styles.accountBtn}
+              >
                 <Text style={styles.accountBtnText}>
-                  {user ? 'Edit' : 'Register'}
+                  {user && !isAuthenticated
+                    ? 'Sign in'
+                    : user
+                      ? 'Edit'
+                      : 'Register'}
                 </Text>
               </Pressable>
             </View>
-            {user && (
+            {user && isAuthenticated && (
               <Pressable onPress={onSignOut} style={styles.signOutLink}>
-                <Text style={styles.signOutText}>Sign out of account</Text>
+                <Text style={styles.signOutText}>Sign out</Text>
+              </Pressable>
+            )}
+            {!user && (
+              <Pressable onPress={onOpenLogin} style={styles.signOutLink}>
+                <Text style={[styles.signOutText, { color: colors.indigo }]}>
+                  Have an account? Sign in
+                </Text>
               </Pressable>
             )}
 
