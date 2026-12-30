@@ -1,0 +1,416 @@
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { PlanivaProvider, usePlaniva } from './src/context/PlanivaContext';
+import { ExpenseItem, FestivalEvent, TabKey } from './src/types';
+import { colors, radius, shadowFloating } from './src/theme';
+import { BottomTabBar } from './src/components/BottomTabBar';
+import { EventDetailModal } from './src/components/EventDetailModal';
+import { EventFormModal } from './src/components/EventFormModal';
+import { ExpenseFormModal } from './src/components/ExpenseFormModal';
+import { SettingsModal } from './src/components/SettingsModal';
+import { ConfirmModal } from './src/components/ConfirmModal';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { ScheduleScreen } from './src/screens/ScheduleScreen';
+import { BudgetScreen } from './src/screens/BudgetScreen';
+import { ChecklistScreen } from './src/screens/ChecklistScreen';
+
+type ConfirmState = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  onConfirm: () => void;
+} | null;
+
+const PlanivaShell: React.FC = () => {
+  const {
+    isHydrated,
+    profile,
+    events,
+    expenses,
+    checklist,
+    clashMap,
+    checklistDoneCount,
+    addEvent,
+    updateEvent,
+    deleteEvent,
+    setEventRsvp,
+    addExpense,
+    updateExpense,
+    deleteExpense,
+    logEventTicketExpense,
+    updateProfile,
+    resetAllData,
+  } = usePlaniva();
+
+  const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [eventFormVisible, setEventFormVisible] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<FestivalEvent | null>(null);
+  const [defaultEventDate, setDefaultEventDate] = useState<string | undefined>(undefined);
+
+  const [expenseFormVisible, setExpenseFormVisible] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<ExpenseItem | null>(null);
+
+  const [settingsVisible, setSettingsVisible] = useState(false);
+  const [confirmState, setConfirmState] = useState<ConfirmState>(null);
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 2600);
+  };
+
+  const selectedEvent = useMemo(
+    () => events.find((e) => e.id === selectedEventId) ?? null,
+    [events, selectedEventId]
+  );
+
+  const hasLinkedExpense = useMemo(() => {
+    if (!selectedEvent) return false;
+    return expenses.some((exp) => exp.linkedEventId === selectedEvent.id);
+  }, [expenses, selectedEvent]);
+
+  const openAddEvent = (date?: string) => {
+    setEditingEvent(null);
+    setDefaultEventDate(date);
+    setEventFormVisible(true);
+  };
+
+  const openEditEvent = (event: FestivalEvent) => {
+    setSelectedEventId(null);
+    setEditingEvent(event);
+    setDefaultEventDate(event.date);
+    setEventFormVisible(true);
+  };
+
+  const openAddExpense = () => {
+    setEditingExpense(null);
+    setExpenseFormVisible(true);
+  };
+
+  const openEditExpense = (expense: ExpenseItem) => {
+    setEditingExpense(expense);
+    setExpenseFormVisible(true);
+  };
+
+  const handleEventSubmit = (
+    data: Omit<FestivalEvent, 'id'>,
+    existingId?: string
+  ) => {
+    if (existingId) {
+      updateEvent(existingId, data);
+      showToast('Event updated');
+    } else {
+      addEvent(data);
+      showToast('Added to festival lineup');
+    }
+  };
+
+  const handleExpenseSubmit = (
+    data: Omit<ExpenseItem, 'id'>,
+    existingId?: string
+  ) => {
+    if (existingId) {
+      updateExpense(existingId, data);
+      showToast('Expense updated');
+    } else {
+      addExpense(data);
+      showToast('Expense logged in Budget');
+    }
+  };
+
+  const handleRequestDeleteEvent = (event: FestivalEvent) => {
+    setConfirmState({
+      title: 'Delete event?',
+      message: `Remove "${event.title}" from your festival planner?`,
+      confirmLabel: 'Delete',
+      destructive: true,
+      onConfirm: () => {
+        deleteEvent(event.id);
+        setSelectedEventId(null);
+        setConfirmState(null);
+        showToast('Event deleted');
+      },
+    });
+  };
+
+  const handleRequestDeleteExpense = (expense: ExpenseItem) => {
+    setConfirmState({
+      title: 'Delete expense?',
+      message: `Remove "${expense.title}" (${profile.currencySymbol}${expense.amount}) from your budget?`,
+      confirmLabel: 'Delete',
+      destructive: true,
+      onConfirm: () => {
+        deleteExpense(expense.id);
+        setConfirmState(null);
+        showToast('Expense deleted');
+      },
+    });
+  };
+
+  const handleRequestResetData = () => {
+    setSettingsVisible(false);
+    setConfirmState({
+      title: 'Reset sample data?',
+      message:
+        'This restores the default Aura Campus Fest lineup, budget expenses, and checklist.',
+      confirmLabel: 'Reset',
+      destructive: true,
+      onConfirm: () => {
+        resetAllData();
+        setSelectedEventId(null);
+        setConfirmState(null);
+        showToast('Sample data restored');
+      },
+    });
+  };
+
+  if (!isHydrated) {
+    return (
+      <View style={styles.loadingScreen}>
+        <View style={styles.loadingBadge}>
+          <Ionicons name="sparkles" size={28} color="#FFFFFF" />
+        </View>
+        <Text style={styles.loadingTitle}>PLANIVA</Text>
+        <ActivityIndicator color={colors.primary} style={{ marginTop: 14 }} />
+      </View>
+    );
+  }
+
+  const pendingChecklistCount = Math.max(0, checklist.length - checklistDoneCount);
+  const clashCount = Object.keys(clashMap).length;
+  const showFab = activeTab === 'home' || activeTab === 'budget';
+
+  return (
+    <View style={styles.outerShell}>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <StatusBar style="dark" />
+
+        <View style={styles.screenContainer}>
+          {activeTab === 'home' && (
+            <HomeScreen
+              onOpenEvent={(evt) => setSelectedEventId(evt.id)}
+              onAddEvent={() => openAddEvent()}
+              onOpenSettings={() => setSettingsVisible(true)}
+              onJumpToTab={setActiveTab}
+            />
+          )}
+          {activeTab === 'schedule' && (
+            <ScheduleScreen
+              onOpenEvent={(evt) => setSelectedEventId(evt.id)}
+              onAddEventForDate={(date) => openAddEvent(date)}
+            />
+          )}
+          {activeTab === 'budget' && (
+            <BudgetScreen
+              onAddExpense={openAddExpense}
+              onEditExpense={openEditExpense}
+              onRequestDeleteExpense={handleRequestDeleteExpense}
+              onOpenSettings={() => setSettingsVisible(true)}
+            />
+          )}
+          {activeTab === 'checklist' && <ChecklistScreen />}
+
+          {/* Floating Quick Add Button */}
+          {showFab && (
+            <Pressable
+              accessibilityLabel={
+                activeTab === 'budget' ? 'Add expense' : 'Add festival event'
+              }
+              onPress={() =>
+                activeTab === 'budget' ? openAddExpense() : openAddEvent()
+              }
+              style={({ pressed }) => [
+                styles.fab,
+                shadowFloating,
+                pressed && { transform: [{ scale: 0.94 }] },
+              ]}
+            >
+              <Ionicons name="add" size={28} color="#FFFFFF" />
+            </Pressable>
+          )}
+
+          {/* Toast Feedback Banner */}
+          {toastMessage && (
+            <View style={styles.toast} pointerEvents="none">
+              <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+              <Text style={styles.toastText}>{toastMessage}</Text>
+            </View>
+          )}
+        </View>
+
+        <BottomTabBar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          clashCount={clashCount}
+          pendingChecklistCount={pendingChecklistCount}
+        />
+
+        {/* Modals */}
+        <EventDetailModal
+          visible={Boolean(selectedEvent)}
+          event={selectedEvent}
+          currencySymbol={profile.currencySymbol}
+          clashTitles={selectedEvent ? clashMap[selectedEvent.id] ?? [] : []}
+          hasLinkedExpense={hasLinkedExpense}
+          onClose={() => setSelectedEventId(null)}
+          onSetRsvp={(rsvp) => {
+            if (!selectedEvent) return;
+            setEventRsvp(selectedEvent.id, rsvp);
+            showToast(
+              rsvp === 'going'
+                ? 'Marked as Going'
+                : rsvp === 'interested'
+                  ? 'Saved to Interested'
+                  : 'Removed from schedule'
+            );
+          }}
+          onLogTicket={() => {
+            if (!selectedEvent) return;
+            const added = logEventTicketExpense(selectedEvent);
+            if (added) {
+              showToast('Ticket logged in Budget');
+            }
+          }}
+          onEdit={() => selectedEvent && openEditEvent(selectedEvent)}
+          onRequestDelete={() =>
+            selectedEvent && handleRequestDeleteEvent(selectedEvent)
+          }
+        />
+
+        <EventFormModal
+          visible={eventFormVisible}
+          editingEvent={editingEvent}
+          defaultFestivalName={profile.activeFestivalName}
+          defaultDate={defaultEventDate}
+          currencySymbol={profile.currencySymbol}
+          onClose={() => setEventFormVisible(false)}
+          onSubmit={handleEventSubmit}
+        />
+
+        <ExpenseFormModal
+          visible={expenseFormVisible}
+          editingExpense={editingExpense}
+          currencySymbol={profile.currencySymbol}
+          onClose={() => setExpenseFormVisible(false)}
+          onSubmit={handleExpenseSubmit}
+        />
+
+        <SettingsModal
+          visible={settingsVisible}
+          profile={profile}
+          onClose={() => setSettingsVisible(false)}
+          onSave={(patch) => {
+            updateProfile(patch);
+            showToast('Preferences saved');
+          }}
+          onRequestReset={handleRequestResetData}
+        />
+
+        <ConfirmModal
+          visible={Boolean(confirmState)}
+          title={confirmState?.title ?? ''}
+          message={confirmState?.message ?? ''}
+          confirmLabel={confirmState?.confirmLabel}
+          destructive={confirmState?.destructive}
+          onConfirm={() => confirmState?.onConfirm()}
+          onCancel={() => setConfirmState(null)}
+        />
+      </SafeAreaView>
+    </View>
+  );
+};
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <PlanivaProvider>
+        <PlanivaShell />
+      </PlanivaProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  outerShell: {
+    flex: 1,
+    backgroundColor: Platform.OS === 'web' ? '#EFE9DF' : colors.background,
+    alignItems: 'center',
+  },
+  safeArea: {
+    flex: 1,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 520 : undefined,
+    backgroundColor: colors.background,
+    borderLeftWidth: Platform.OS === 'web' ? 1 : 0,
+    borderRightWidth: Platform.OS === 'web' ? 1 : 0,
+    borderColor: colors.border,
+  },
+  screenContainer: {
+    flex: 1,
+    position: 'relative',
+  },
+  loadingScreen: {
+    flex: 1,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingBadge: {
+    width: 60,
+    height: 60,
+    borderRadius: 18,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  loadingTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 2,
+    color: colors.text,
+  },
+  fab: {
+    position: 'absolute',
+    right: 18,
+    bottom: 18,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    bottom: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.text,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+  },
+  toastText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+});

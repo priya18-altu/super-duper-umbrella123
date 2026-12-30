@@ -1,0 +1,342 @@
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+} from 'react';
+import {
+  ChecklistGroup,
+  ChecklistItem,
+  ExpenseItem,
+  FestivalEvent,
+  PlanivaState,
+  RsvpStatus,
+  StudentProfile,
+} from '../types';
+import { createSeedState } from '../data/seed';
+import { loadPlanivaState, savePlanivaState } from '../utils/storage';
+import { detectClashes, addDaysISO } from '../utils/date';
+
+function makeId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+interface PlanivaContextValue {
+  isHydrated: boolean;
+  profile: StudentProfile;
+  events: FestivalEvent[];
+  expenses: ExpenseItem[];
+  checklist: ChecklistItem[];
+  clashMap: Record<string, string[]>;
+  totalSpent: number;
+  budgetRemaining: number;
+  goingCount: number;
+  savedCount: number;
+  checklistDoneCount: number;
+
+  // Event actions
+  addEvent: (data: Omit<FestivalEvent, 'id'>) => void;
+  updateEvent: (id: string, patch: Partial<Omit<FestivalEvent, 'id'>>) => void;
+  deleteEvent: (id: string) => void;
+  setEventRsvp: (id: string, rsvp: RsvpStatus) => void;
+  cycleEventRsvp: (id: string) => void;
+
+  // Expense actions
+  addExpense: (data: Omit<ExpenseItem, 'id'>) => void;
+  updateExpense: (id: string, patch: Partial<Omit<ExpenseItem, 'id'>>) => void;
+  deleteExpense: (id: string) => void;
+  logEventTicketExpense: (event: FestivalEvent) => boolean;
+
+  // Checklist actions
+  addChecklistItem: (title: string, group: ChecklistGroup) => void;
+  toggleChecklistItem: (id: string) => void;
+  deleteChecklistItem: (id: string) => void;
+  resetChecklistChecks: () => void;
+
+  // Profile & reset
+  updateProfile: (patch: Partial<StudentProfile>) => void;
+  resetAllData: () => void;
+}
+
+const PlanivaContext = createContext<PlanivaContextValue | null>(null);
+
+export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [state, setState] = useState<PlanivaState>(() => createSeedState());
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadPlanivaState().then((loaded) => {
+      if (!active) return;
+      if (loaded) {
+        setState(loaded);
+      }
+      setIsHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    savePlanivaState(state);
+  }, [state, isHydrated]);
+
+  const addEvent = useCallback((data: Omit<FestivalEvent, 'id'>) => {
+    const newEvent: FestivalEvent = { ...data, id: makeId('evt') };
+    setState((prev) => ({
+      ...prev,
+      events: [...prev.events, newEvent],
+    }));
+  }, []);
+
+  const updateEvent = useCallback(
+    (id: string, patch: Partial<Omit<FestivalEvent, 'id'>>) => {
+      setState((prev) => ({
+        ...prev,
+        events: prev.events.map((evt) =>
+          evt.id === id ? { ...evt, ...patch } : evt
+        ),
+      }));
+    },
+    []
+  );
+
+  const deleteEvent = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      events: prev.events.filter((evt) => evt.id !== id),
+    }));
+  }, []);
+
+  const setEventRsvp = useCallback((id: string, rsvp: RsvpStatus) => {
+    setState((prev) => ({
+      ...prev,
+      events: prev.events.map((evt) =>
+        evt.id === id ? { ...evt, rsvp } : evt
+      ),
+    }));
+  }, []);
+
+  const cycleEventRsvp = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      events: prev.events.map((evt) => {
+        if (evt.id !== id) return evt;
+        const next: RsvpStatus =
+          evt.rsvp === 'none'
+            ? 'interested'
+            : evt.rsvp === 'interested'
+              ? 'going'
+              : 'none';
+        return { ...evt, rsvp: next };
+      }),
+    }));
+  }, []);
+
+  const addExpense = useCallback((data: Omit<ExpenseItem, 'id'>) => {
+    const newExp: ExpenseItem = { ...data, id: makeId('exp') };
+    setState((prev) => ({
+      ...prev,
+      expenses: [newExp, ...prev.expenses],
+    }));
+  }, []);
+
+  const updateExpense = useCallback(
+    (id: string, patch: Partial<Omit<ExpenseItem, 'id'>>) => {
+      setState((prev) => ({
+        ...prev,
+        expenses: prev.expenses.map((exp) =>
+          exp.id === id ? { ...exp, ...patch } : exp
+        ),
+      }));
+    },
+    []
+  );
+
+  const deleteExpense = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      expenses: prev.expenses.filter((exp) => exp.id !== id),
+    }));
+  }, []);
+
+  const logEventTicketExpense = useCallback(
+    (event: FestivalEvent): boolean => {
+      if (event.price <= 0) return false;
+      const alreadyExists = state.expenses.some(
+        (exp) => exp.linkedEventId === event.id
+      );
+      if (alreadyExists) return false;
+      const newExp: ExpenseItem = {
+        id: makeId('exp'),
+        title: `${event.title} ticket`,
+        amount: event.price,
+        category: 'Tickets',
+        date: addDaysISO(0),
+        note: event.festivalName,
+        linkedEventId: event.id,
+      };
+      setState((prev) => {
+        if (prev.expenses.some((exp) => exp.linkedEventId === event.id)) {
+          return prev;
+        }
+        return {
+          ...prev,
+          expenses: [newExp, ...prev.expenses],
+        };
+      });
+      return true;
+    },
+    [state.expenses]
+  );
+
+  const addChecklistItem = useCallback(
+    (title: string, group: ChecklistGroup) => {
+      const trimmed = title.trim();
+      if (!trimmed) return;
+      const newItem: ChecklistItem = {
+        id: makeId('chk'),
+        title: trimmed,
+        group,
+        done: false,
+      };
+      setState((prev) => ({
+        ...prev,
+        checklist: [...prev.checklist, newItem],
+      }));
+    },
+    []
+  );
+
+  const toggleChecklistItem = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      checklist: prev.checklist.map((item) =>
+        item.id === id ? { ...item, done: !item.done } : item
+      ),
+    }));
+  }, []);
+
+  const deleteChecklistItem = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      checklist: prev.checklist.filter((item) => item.id !== id),
+    }));
+  }, []);
+
+  const resetChecklistChecks = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      checklist: prev.checklist.map((item) => ({ ...item, done: false })),
+    }));
+  }, []);
+
+  const updateProfile = useCallback((patch: Partial<StudentProfile>) => {
+    setState((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, ...patch },
+    }));
+  }, []);
+
+  const resetAllData = useCallback(() => {
+    setState(createSeedState());
+  }, []);
+
+  const clashMap = useMemo(() => detectClashes(state.events), [state.events]);
+
+  const totalSpent = useMemo(
+    () => state.expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
+    [state.expenses]
+  );
+
+  const budgetRemaining = state.profile.budgetLimit - totalSpent;
+
+  const goingCount = useMemo(
+    () => state.events.filter((e) => e.rsvp === 'going').length,
+    [state.events]
+  );
+
+  const savedCount = useMemo(
+    () => state.events.filter((e) => e.rsvp !== 'none').length,
+    [state.events]
+  );
+
+  const checklistDoneCount = useMemo(
+    () => state.checklist.filter((c) => c.done).length,
+    [state.checklist]
+  );
+
+  const value = useMemo<PlanivaContextValue>(
+    () => ({
+      isHydrated,
+      profile: state.profile,
+      events: state.events,
+      expenses: state.expenses,
+      checklist: state.checklist,
+      clashMap,
+      totalSpent,
+      budgetRemaining,
+      goingCount,
+      savedCount,
+      checklistDoneCount,
+      addEvent,
+      updateEvent,
+      deleteEvent,
+      setEventRsvp,
+      cycleEventRsvp,
+      addExpense,
+      updateExpense,
+      deleteExpense,
+      logEventTicketExpense,
+      addChecklistItem,
+      toggleChecklistItem,
+      deleteChecklistItem,
+      resetChecklistChecks,
+      updateProfile,
+      resetAllData,
+    }),
+    [
+      isHydrated,
+      state,
+      clashMap,
+      totalSpent,
+      budgetRemaining,
+      goingCount,
+      savedCount,
+      checklistDoneCount,
+      addEvent,
+      updateEvent,
+      deleteEvent,
+      setEventRsvp,
+      cycleEventRsvp,
+      addExpense,
+      updateExpense,
+      deleteExpense,
+      logEventTicketExpense,
+      addChecklistItem,
+      toggleChecklistItem,
+      deleteChecklistItem,
+      resetChecklistChecks,
+      updateProfile,
+      resetAllData,
+    ]
+  );
+
+  return (
+    <PlanivaContext.Provider value={value}>{children}</PlanivaContext.Provider>
+  );
+};
+
+export function usePlaniva(): PlanivaContextValue {
+  const ctx = useContext(PlanivaContext);
+  if (!ctx) {
+    throw new Error('usePlaniva must be used inside PlanivaProvider');
+  }
+  return ctx;
+}

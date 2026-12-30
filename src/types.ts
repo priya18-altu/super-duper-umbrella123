@@ -1,0 +1,73 @@
+export type EventCategory =
+  | 'Music'
+  | 'Tech'
+  | 'Cultural'
+  | 'Food'
+  | 'Workshop'
+  | 'Social';
+
+export type RsvpStatus = 'none' | 'interested' | 'going';
+
+export interface FestivalEvent {
+  id: string;
+  title: string;
+  festivalName: string;
+  category: EventCategory;
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:mm (24h) */
+  startTime: string;
+  /** HH:mm (24h) */
+  endTime: string;
+  venue: string;
+  price: number;
+  rsvp: RsvpStatus;
+  notes: string;
+  friendsCount: number;
+}
+
+export type ExpenseCategory =
+  | 'Tickets'
+  | 'Food'
+  | 'Transport'
+  | 'Merch'
+  | 'Other';
+
+export interface ExpenseItem {
+  id: string;
+  title: string;
+  amount: number;
+  category: ExpenseCategory;
+  /** YYYY-MM-DD */
+  date: string;
+  note: string;
+  linkedEventId?: string;
+}
+
+export type ChecklistGroup = 'Essentials' | 'Outfit' | 'Group' | 'Custom';
+
+export interface ChecklistItem {
+  id: string;
+  title: string;
+  group: ChecklistGroup;
+  done: boolean;
+}
+
+export interface StudentProfile {
+  studentName: string;
+  campusName: string;
+  activeFestivalName: string;
+  /** YYYY-MM-DD */
+  activeFestivalDate: string;
+  budgetLimit: number;
+  currencySymbol: string;
+}
+
+export interface PlanivaState {
+  profile: StudentProfile;
+  events: FestivalEvent[];
+  expenses: ExpenseItem[];
+  checklist: ChecklistItem[];
+}
+
+export type TabKey = 'home' | 'schedule' | 'budget' | 'checklist';
