@@ -9,7 +9,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePlaniva } from '../context/PlanivaContext';
-import { EventCategory, FestivalCategory, FestivalEvent, TabKey } from '../types';
+import {
+  EventCategory,
+  Festival,
+  FestivalCategory,
+  FestivalEvent,
+  TabKey,
+} from '../types';
 import {
   colors,
   EVENT_CATEGORIES,
@@ -33,6 +39,7 @@ import { PlanivaLogo } from '../components/PlanivaLogo';
 
 interface HomeScreenProps {
   onOpenEvent: (event: FestivalEvent) => void;
+  onOpenFestivalInfo: (festival: Festival) => void;
   onAddEvent: () => void;
   onOpenSettings: () => void;
   onOpenRegister: () => void;
@@ -41,6 +48,7 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenEvent,
+  onOpenFestivalInfo,
   onAddEvent,
   onOpenSettings,
   onOpenRegister,
@@ -444,6 +452,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 goingCount={stat.going}
                 selected={isSelected}
                 onPress={() => handleToggleFestival(festival.name)}
+                onPressInfo={() => onOpenFestivalInfo(festival)}
               />
             );
           })}
@@ -468,16 +477,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Active Festival Filter Banner */}
       {selectedFestivalName && (
-        <Pressable
-          onPress={() => setSelectedFestivalName(null)}
-          style={styles.activeFestBanner}
-        >
-          <Ionicons name="funnel" size={13} color={colors.primary} />
-          <Text style={styles.activeFestBannerText} numberOfLines={1}>
-            Filtering events in <Text style={{ fontWeight: '800' }}>{selectedFestivalName}</Text>
-          </Text>
-          <Text style={styles.activeFestReset}>Clear</Text>
-        </Pressable>
+        <View style={styles.activeFestWrap}>
+          <Pressable
+            onPress={() => setSelectedFestivalName(null)}
+            style={styles.activeFestBanner}
+          >
+            <Ionicons name="funnel" size={13} color={colors.primary} />
+            <Text style={styles.activeFestBannerText} numberOfLines={1}>
+              Showing <Text style={{ fontWeight: '800' }}>{selectedFestivalName}</Text>
+            </Text>
+            <Text style={styles.activeFestReset}>Clear</Text>
+          </Pressable>
+
+          {(() => {
+            const selectedFestObj = festivals.find(
+              (f) =>
+                f.name.trim().toLowerCase() ===
+                selectedFestivalName.trim().toLowerCase()
+            );
+            if (!selectedFestObj) return null;
+            return (
+              <Pressable
+                onPress={() => onOpenFestivalInfo(selectedFestObj)}
+                style={styles.aboutFestBtn}
+              >
+                <Ionicons name="book-outline" size={14} color={colors.indigo} />
+                <Text style={styles.aboutFestBtnText}>History & Traditions</Text>
+              </Pressable>
+            );
+          })()}
+        </View>
       )}
 
       {/* Category Filter Pills */}
@@ -873,17 +902,39 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontWeight: '500',
   },
-  activeFestBanner: {
+  activeFestWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    marginBottom: spacing.md,
+  },
+  activeFestBanner: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: colors.primarySoft,
     borderWidth: 1,
     borderColor: '#FFD1C5',
     borderRadius: radius.md,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     paddingVertical: 9,
-    marginBottom: spacing.md,
+  },
+  aboutFestBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.indigoSoft,
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+    borderRadius: radius.md,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  aboutFestBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.indigo,
   },
   activeFestBannerText: {
     flex: 1,

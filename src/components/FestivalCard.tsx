@@ -11,6 +11,7 @@ interface FestivalCardProps {
   goingCount: number;
   selected: boolean;
   onPress: () => void;
+  onPressInfo: () => void;
 }
 
 export const FestivalCard: React.FC<FestivalCardProps> = ({
@@ -19,6 +20,7 @@ export const FestivalCard: React.FC<FestivalCardProps> = ({
   goingCount,
   selected,
   onPress,
+  onPressInfo,
 }) => {
   const days = getDaysUntil(festival.startDate);
   const start = formatDayMonth(festival.startDate);
@@ -100,13 +102,31 @@ export const FestivalCard: React.FC<FestivalCardProps> = ({
       </View>
 
       <View style={styles.statsStrip}>
-        <Text style={styles.statText}>
-          {eventCount} event{eventCount === 1 ? '' : 's'}
-        </Text>
-        <Text style={styles.statDot}>·</Text>
-        <Text style={styles.statText}>
-          {goingCount > 0 ? `${goingCount} going` : 'Tap to explore'}
-        </Text>
+        <View style={styles.statsTextRow}>
+          <Text style={styles.statText}>
+            {eventCount} event{eventCount === 1 ? '' : 's'}
+          </Text>
+          <Text style={styles.statDot}>·</Text>
+          <Text style={styles.statText}>
+            {goingCount > 0 ? `${goingCount} going` : 'Tap to filter'}
+          </Text>
+        </View>
+
+        <Pressable
+          onPress={(e) => {
+            e.stopPropagation();
+            onPressInfo();
+          }}
+          hitSlop={8}
+          accessibilityLabel={`Information about ${festival.name}`}
+          style={({ pressed }) => [
+            styles.infoPill,
+            pressed && { opacity: 0.72 },
+          ]}
+        >
+          <Ionicons name="information-circle-outline" size={13} color="#FFFFFF" />
+          <Text style={styles.infoPillText}>Info</Text>
+        </Pressable>
       </View>
     </Pressable>
   );
@@ -218,11 +238,32 @@ const styles = StyleSheet.create({
   statsStrip: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 6,
     marginTop: spacing.md,
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.14)',
+  },
+  statsTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flex: 1,
+  },
+  infoPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+  },
+  infoPillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   statText: {
     fontSize: 11,

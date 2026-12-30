@@ -36,12 +36,45 @@ export async function loadPlanivaState(): Promise<PlanivaState | null> {
       return null;
     }
     const seedFestivals = createSeedFestivals();
+    const seedByName = new Map(
+      seedFestivals.map((sf) => [sf.name.trim().toLowerCase(), sf])
+    );
+
     const migratedFestivals: Festival[] =
       Array.isArray(parsed.festivals) && parsed.festivals.length > 0
-        ? parsed.festivals.map((f) => ({
-            ...f,
-            category: inferFestivalCategory(f),
-          }))
+        ? parsed.festivals.map((f) => {
+            const match = seedByName.get((f.name || '').trim().toLowerCase());
+            return {
+              ...f,
+              category: inferFestivalCategory(f),
+              history:
+                f.history ||
+                match?.history ||
+                'A student-celebrated festival bringing the campus community together to share joy, talent, and stories.',
+              importance:
+                f.importance ||
+                match?.importance ||
+                'Strengthens community spirit, celebrates creativity, and preserves meaningful shared traditions.',
+              traditions:
+                Array.isArray(f.traditions) && f.traditions.length > 0
+                  ? f.traditions
+                  : match?.traditions ?? [
+                      'Opening welcome gathering with friends and clubs',
+                      'Sharing music, food, and group photos',
+                    ],
+              celebrations:
+                Array.isArray(f.celebrations) && f.celebrations.length > 0
+                  ? f.celebrations
+                  : match?.celebrations ?? [
+                      'Live performances, interactive booths, and workshops',
+                      'Community dining and evening celebration highlights',
+                    ],
+              culturalTip:
+                f.culturalTip ||
+                match?.culturalTip ||
+                'Arrive a bit early to explore booths and find a great spot with your crew.',
+            };
+          })
         : seedFestivals;
 
     return {

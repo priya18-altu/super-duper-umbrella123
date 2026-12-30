@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePlaniva } from '../context/PlanivaContext';
-import { FestivalEvent, TabKey } from '../types';
+import { Festival, FestivalEvent, TabKey } from '../types';
 import {
   CHECKLIST_GROUP_META,
   CHECKLIST_GROUPS,
@@ -25,12 +25,14 @@ import { PlanivaLogo } from '../components/PlanivaLogo';
 
 interface DashboardScreenProps {
   onOpenEvent: (event: FestivalEvent) => void;
+  onOpenFestivalInfo: (festival: Festival) => void;
   onJumpToTab: (tab: TabKey) => void;
   onOpenSettings: () => void;
 }
 
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onOpenEvent,
+  onOpenFestivalInfo,
   onJumpToTab,
   onOpenSettings,
 }) => {
@@ -292,8 +294,25 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   <Text style={styles.festName} numberOfLines={1}>
                     {plan.festival.name}
                   </Text>
-                  <View style={styles.daysBadge}>
-                    <Text style={styles.daysBadgeText}>{daysLabel}</Text>
+                  <View style={styles.festRightBadges}>
+                    <View style={styles.daysBadge}>
+                      <Text style={styles.daysBadgeText}>{daysLabel}</Text>
+                    </View>
+                    <Pressable
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        onOpenFestivalInfo(plan.festival);
+                      }}
+                      hitSlop={8}
+                      accessibilityLabel={`History and traditions for ${plan.festival.name}`}
+                      style={styles.infoIconBtn}
+                    >
+                      <Ionicons
+                        name="information-circle-outline"
+                        size={18}
+                        color={colors.indigo}
+                      />
+                    </Pressable>
                   </View>
                 </View>
 
@@ -762,6 +781,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+  },
+  festRightBadges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  infoIconBtn: {
+    padding: 2,
   },
   festName: {
     flex: 1,

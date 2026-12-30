@@ -14,6 +14,21 @@ export function createSeedFestivals(): Festival[] {
       themeColor: '#1E1B4B',
       accentColor: '#FF5A36',
       icon: 'sparkles',
+      history:
+        'Started by student council volunteers over a decade ago as an end-of-semester block party, Aura Campus Fest has grown into the signature three-day celebration bringing together clubs, departments, and local artists.',
+      importance:
+        'Gives students a joyful break from exams, fosters cross-department friendships, and raises funds for student scholarships and campus clubs.',
+      traditions: [
+        'Opening-night Battle of the Bands kickoff on the amphitheatre steps',
+        'Student club booth trail and custom stamp passport challenge',
+        'Closing rooftop sunset group photo beneath string lights',
+      ],
+      celebrations: [
+        'Live student bands, indie acoustics, and glow silent disco',
+        'Street food night market with student-run dessert stalls',
+        'Outdoor lawn games, mini hackathon, and thrift merch swaps',
+      ],
+      culturalTip: 'Wear comfortable sneakers and bring a reusable bottle — Main Quad gets packed by 6 PM.',
     },
     {
       id: 'fest-heritage',
@@ -26,6 +41,21 @@ export function createSeedFestivals(): Festival[] {
       themeColor: '#78350F',
       accentColor: '#F59E0B',
       icon: 'flame',
+      history:
+        'Inspired by centuries-old festivals of lights and harvest thanksgiving, this traditional gathering honors ancestral customs passed down across generations while welcoming students from every background to learn together.',
+      importance:
+        'Symbolizes the triumph of warmth, knowledge, and hope over darkness. Helps students stay connected to their heritage and share family traditions with peers.',
+      traditions: [
+        'Lighting clay oil lamps (diyas) and paper lanterns together at dusk',
+        'Creating colorful floral and geometric floor rangoli / kolam patterns',
+        'Exchanging homemade sweets and blessings with elders and friends',
+      ],
+      celebrations: [
+        'Classical instrumental recitals, devotional songs, and folk dances',
+        'Traditional attire showcase celebrating regional textiles and weaves',
+        'Community feast featuring heirloom recipes and festive tea',
+      ],
+      culturalTip: 'Traditional or festive attire is warmly encouraged; lamps are lit together right after sunset.',
     },
     {
       id: 'fest-byteforge',
@@ -38,6 +68,21 @@ export function createSeedFestivals(): Festival[] {
       themeColor: '#0C4A6E',
       accentColor: '#38BDF8',
       icon: 'hardware-chip',
+      history:
+        'Launched by computer science and engineering societies to showcase late-night garage projects, ByteForge quickly evolved into an inter-college festival celebrating curiosity, making, and open-source collaboration.',
+      importance:
+        'Turns classroom theory into real prototypes, connects students with mentors and alumni, and sparks team-based problem solving for community challenges.',
+      traditions: [
+        'Midnight pizza break and white-board idea pitch wall',
+        'Friendly RoboWars bracket where reigning builders defend their trophy',
+        'Open demo fair where beginners and seniors test apps side by side',
+      ],
+      celebrations: [
+        '24-hour student hackathon and AI/design mini sprints',
+        'Interactive VR corners, game jam showcases, and live coding battles',
+        'Closing awards night celebrating the most creative student builds',
+      ],
+      culturalTip: 'Bring your laptop charger, student ID, and a rough sketch — solo builders can form teams onsite.',
     },
     {
       id: 'fest-native',
@@ -50,6 +95,21 @@ export function createSeedFestivals(): Festival[] {
       themeColor: '#064E3B',
       accentColor: '#34D399',
       icon: 'leaf',
+      history:
+        'Rooted in seasonal gratitude gatherings honoring the land, harvests, and local indigenous communities, this festival preserves ancestral wisdom, native languages, and ecological stewardship.',
+      importance:
+        'Promotes respect for native heritage, supports local artisan livelihoods, and teaches students the deep connection between seasonal rhythms, ecology, and community care.',
+      traditions: [
+        'Opening gratitude circle honoring the land, water, and harvest',
+        'Oral storytelling sessions led by community elders and keepers',
+        'Hand-weaving, pottery, and natural dye craft demonstrations',
+      ],
+      celebrations: [
+        'Rhythmic harvest drum circles and traditional native songs',
+        'Local organic produce, herbal tea, and regional bread market',
+        'Guided nature walk highlighting native plants and seeds',
+      ],
+      culturalTip: 'Listen respectfully during storytelling circles and bring a tote bag for handmade artisan crafts.',
     },
     {
       id: 'fest-palette',
@@ -62,6 +122,21 @@ export function createSeedFestivals(): Festival[] {
       themeColor: '#881337',
       accentColor: '#FB7185',
       icon: 'color-palette',
+      history:
+        'Born from a student mural painting project celebrating multicultural voices on campus, Palette Cultural Week now unites theatre, dance, cinema, and visual arts across four creative days.',
+      importance:
+        'Creates an inclusive canvas for diverse cultural identities, nurtures artistic confidence, and invites dialogue through shared storytelling and performance.',
+      traditions: [
+        'Collaborative community mural where every attendee adds a brushstroke',
+        'International costume and dance parade across the central lawn',
+        'Evening open-mic poetry night celebrating mother tongues and translation',
+      ],
+      celebrations: [
+        'Midnight indie short-film screening under the stars',
+        'Contemporary, folk, and fusion dance showcases',
+        'Student art gallery, zine swap, and live portrait sketching',
+      ],
+      culturalTip: 'Bring a picnic blanket for the lawn movie screening and stop by the mural wall early!',
     },
     {
       id: 'fest-neon',
@@ -74,6 +149,21 @@ export function createSeedFestivals(): Festival[] {
       themeColor: '#4C1D95',
       accentColor: '#C084FC',
       icon: 'musical-notes',
+      history:
+        'Originally an informal courtyard vinyl-swap evening hosted by campus radio DJs, Neon Beats Night transformed into an annual open-air music celebration showcasing emerging student producers and vocalists.',
+      importance:
+        'Amplifies independent student music, unites listeners across genres, and marks the grand finale of the semester’s festival calendar.',
+      traditions: [
+        'Pass-the-mic cypher opening set featuring first-time performers',
+        'LED wristband light wave synced to the headline drop',
+        'Vinyl and sticker exchange booth curated by the campus radio club',
+      ],
+      celebrations: [
+        'Back-to-back student DJ sets, synth pop, and acoustic mashups',
+        'Laser light show and glow-in-the-dark face paint corner',
+        'Late-night cocoa and waffle food carts outside the amphitheatre',
+      ],
+      culturalTip: 'Earplugs are great for front-row speakers — dress in bright or reflective colors for the glow lights.',
     },
   ];
 }

@@ -401,6 +401,18 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
         themeColor: '#1E293B',
         accentColor: '#FF5A36',
         icon: 'planet',
+        history: `${evt.festivalName.trim()} is a community-added festival bringing students together around ${evt.category.toLowerCase()} moments and shared experiences.`,
+        importance:
+          'Celebrates creativity, friendship, and active student participation across campus.',
+        traditions: [
+          'Gathering together at the featured venue with friends',
+          'Sharing highlights and photos from the lineup',
+        ],
+        celebrations: [
+          `${evt.title} and surrounding community activities`,
+          'Casual meetups, music, and student-led showcases',
+        ],
+        culturalTip: `Check ${evt.venue} early and keep your student ID handy.`,
       });
     }
     return [...state.festivals, ...extras];

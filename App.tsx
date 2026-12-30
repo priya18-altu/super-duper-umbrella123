@@ -11,11 +11,12 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { PlanivaProvider, usePlaniva } from './src/context/PlanivaContext';
-import { ExpenseItem, FestivalEvent, TabKey } from './src/types';
+import { ExpenseItem, Festival, FestivalEvent, TabKey } from './src/types';
 import { colors, radius, shadowFloating } from './src/theme';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { EventDetailModal } from './src/components/EventDetailModal';
+import { FestivalInfoModal } from './src/components/FestivalInfoModal';
 import { EventFormModal } from './src/components/EventFormModal';
 import { ExpenseFormModal } from './src/components/ExpenseFormModal';
 import { SettingsModal } from './src/components/SettingsModal';
@@ -63,6 +64,7 @@ const PlanivaShell: React.FC = () => {
   } = usePlaniva();
 
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [selectedInfoFestival, setSelectedInfoFestival] = useState<Festival | null>(null);
   const [authScreen, setAuthScreen] = useState<'login' | 'register' | null>(null);
   const [hasDismissedAuth, setHasDismissedAuth] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -266,6 +268,7 @@ const PlanivaShell: React.FC = () => {
           {activeTab === 'home' && (
             <HomeScreen
               onOpenEvent={(evt) => setSelectedEventId(evt.id)}
+              onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
               onAddEvent={() => openAddEvent()}
               onOpenSettings={() => setSettingsVisible(true)}
               onOpenRegister={() =>
@@ -277,6 +280,7 @@ const PlanivaShell: React.FC = () => {
           {activeTab === 'dashboard' && (
             <DashboardScreen
               onOpenEvent={(evt) => setSelectedEventId(evt.id)}
+              onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
               onJumpToTab={setActiveTab}
               onOpenSettings={() => setSettingsVisible(true)}
             />
@@ -362,6 +366,22 @@ const PlanivaShell: React.FC = () => {
           onRequestDelete={() =>
             selectedEvent && handleRequestDeleteEvent(selectedEvent)
           }
+        />
+
+        <FestivalInfoModal
+          visible={Boolean(selectedInfoFestival)}
+          festival={selectedInfoFestival}
+          eventCount={
+            selectedInfoFestival
+              ? events.filter(
+                  (e) =>
+                    e.festivalName.trim().toLowerCase() ===
+                    selectedInfoFestival.name.trim().toLowerCase()
+                ).length
+              : 0
+          }
+          onClose={() => setSelectedInfoFestival(null)}
+          onExploreEvents={() => setActiveTab('home')}
         />
 
         <EventFormModal

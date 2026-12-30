@@ -93,6 +93,11 @@ export interface Festival {
     | 'flame'
     | 'leaf'
     | 'planet';
+  history: string;
+  importance: string;
+  traditions: string[];
+  celebrations: string[];
+  culturalTip: string;
 }
 
 export interface RegisteredUser {
