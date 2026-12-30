@@ -14,9 +14,10 @@ interface TabItem {
 
 const TABS: TabItem[] = [
   { key: 'home', label: 'Explore', icon: 'compass-outline', activeIcon: 'compass' },
+  { key: 'dashboard', label: 'Dashboard', icon: 'grid-outline', activeIcon: 'grid' },
   { key: 'schedule', label: 'Schedule', icon: 'calendar-outline', activeIcon: 'calendar' },
   { key: 'budget', label: 'Budget', icon: 'wallet-outline', activeIcon: 'wallet' },
-  { key: 'checklist', label: 'Checklist', icon: 'checkbox-outline', activeIcon: 'checkbox' },
+  { key: 'checklist', label: 'Tasks', icon: 'checkbox-outline', activeIcon: 'checkbox' },
 ];
 
 interface BottomTabBarProps {
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   iconWrap: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: radius.pill,
     position: 'relative',
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
   dot: {
     position: 'absolute',
     top: 3,
-    right: 12,
+    right: 8,
     width: 7,
     height: 7,
     borderRadius: 4,

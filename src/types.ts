@@ -101,4 +101,4 @@ export interface PlanivaState {
   checklist: ChecklistItem[];
 }
 
-export type TabKey = 'home' | 'schedule' | 'budget' | 'checklist';
+export type TabKey = 'home' | 'dashboard' | 'schedule' | 'budget' | 'checklist';

@@ -21,6 +21,7 @@ import { ExpenseFormModal } from './src/components/ExpenseFormModal';
 import { SettingsModal } from './src/components/SettingsModal';
 import { ConfirmModal } from './src/components/ConfirmModal';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { DashboardScreen } from './src/screens/DashboardScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
 import { ChecklistScreen } from './src/screens/ChecklistScreen';
@@ -271,6 +272,13 @@ const PlanivaShell: React.FC = () => {
                 setAuthScreen(isAuthenticated ? 'register' : 'login')
               }
               onJumpToTab={setActiveTab}
+            />
+          )}
+          {activeTab === 'dashboard' && (
+            <DashboardScreen
+              onOpenEvent={(evt) => setSelectedEventId(evt.id)}
+              onJumpToTab={setActiveTab}
+              onOpenSettings={() => setSettingsVisible(true)}
             />
           )}
           {activeTab === 'schedule' && (
