@@ -6,6 +6,7 @@ export function createSeedFestivals(): Festival[] {
     {
       id: 'fest-aura',
       name: 'Aura Campus Fest',
+      category: 'Campus',
       tagline: 'Music, food trucks & rooftop vibes',
       campus: 'Main Quad',
       startDate: addDaysISO(2),
@@ -15,8 +16,21 @@ export function createSeedFestivals(): Festival[] {
       icon: 'sparkles',
     },
     {
+      id: 'fest-heritage',
+      name: 'Diya & Lantern Heritage',
+      category: 'Traditional',
+      tagline: 'Classical music, lamps & folk feasts',
+      campus: 'Heritage Courtyard',
+      startDate: addDaysISO(5),
+      endDate: addDaysISO(7),
+      themeColor: '#78350F',
+      accentColor: '#F59E0B',
+      icon: 'flame',
+    },
+    {
       id: 'fest-byteforge',
       name: 'ByteForge TechFest',
+      category: 'Tech',
       tagline: 'Hackathons, AI demos & robotics',
       campus: 'Innovation Block',
       startDate: addDaysISO(6),
@@ -26,8 +40,21 @@ export function createSeedFestivals(): Festival[] {
       icon: 'hardware-chip',
     },
     {
+      id: 'fest-native',
+      name: 'Roots Native Harvest',
+      category: 'Native',
+      tagline: 'Indigenous crafts, stories & drums',
+      campus: 'South Meadow',
+      startDate: addDaysISO(9),
+      endDate: addDaysISO(10),
+      themeColor: '#064E3B',
+      accentColor: '#34D399',
+      icon: 'leaf',
+    },
+    {
       id: 'fest-palette',
       name: 'Palette Cultural Week',
+      category: 'Cultural',
       tagline: 'Dance, indie film & street murals',
       campus: 'Arts Courtyard',
       startDate: addDaysISO(11),
@@ -39,6 +66,7 @@ export function createSeedFestivals(): Festival[] {
     {
       id: 'fest-neon',
       name: 'Neon Beats Night',
+      category: 'Music',
       tagline: 'Open-air DJ sets & student bands',
       campus: 'Amphitheatre',
       startDate: addDaysISO(17),
@@ -55,8 +83,10 @@ export function createSeedState(): PlanivaState {
   const day1 = addDaysISO(2);
   const day2 = addDaysISO(3);
   const day3 = addDaysISO(4);
+  const tradDay = addDaysISO(5);
   const techDay = addDaysISO(6);
   const techDay2 = addDaysISO(7);
+  const nativeDay = addDaysISO(9);
   const cultDay = addDaysISO(11);
   const neonDay = addDaysISO(17);
 
@@ -172,6 +202,20 @@ export function createSeedState(): PlanivaState {
         friendsCount: 2,
       },
       {
+        id: 'evt-12',
+        title: 'Classical Lamp Lighting & Folk Night',
+        festivalName: 'Diya & Lantern Heritage',
+        category: 'Traditional',
+        date: tradDay,
+        startTime: '18:00',
+        endTime: '20:30',
+        venue: 'Heritage Courtyard',
+        price: 0,
+        rsvp: 'interested',
+        notes: 'Traditional attire encouraged; complimentary festive sweets at dusk.',
+        friendsCount: 5,
+      },
+      {
         id: 'evt-8',
         title: 'RoboWars Arena Qualifiers',
         festivalName: 'ByteForge TechFest',
@@ -198,6 +242,20 @@ export function createSeedState(): PlanivaState {
         rsvp: 'none',
         notes: 'Beginner-friendly Godot & Unity tracks with free pizza.',
         friendsCount: 3,
+      },
+      {
+        id: 'evt-13',
+        title: 'Harvest Drum Circle & Weaving',
+        festivalName: 'Roots Native Harvest',
+        category: 'Native',
+        date: nativeDay,
+        startTime: '15:30',
+        endTime: '18:00',
+        venue: 'South Meadow Pavilion',
+        price: 0,
+        rsvp: 'going',
+        notes: 'Live native storytelling, handmade craft market, and herbal tea booth.',
+        friendsCount: 4,
       },
       {
         id: 'evt-10',

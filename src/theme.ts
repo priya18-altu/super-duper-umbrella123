@@ -1,4 +1,9 @@
-import { EventCategory, ExpenseCategory, ChecklistGroup } from './types';
+import {
+  EventCategory,
+  ExpenseCategory,
+  ChecklistGroup,
+  FestivalCategory,
+} from './types';
 
 export const colors = {
   background: '#FAF7F2',
@@ -57,12 +62,33 @@ export interface CategoryMeta {
     | 'musical-notes'
     | 'hardware-chip'
     | 'color-palette'
+    | 'flame'
+    | 'leaf'
     | 'fast-food'
     | 'construct'
-    | 'people';
+    | 'people'
+    | 'sparkles';
 }
 
-export const EVENT_CATEGORY_META: Record<EventCategory, CategoryMeta> = {
+export const FESTIVAL_CATEGORY_META: Record<FestivalCategory, CategoryMeta> = {
+  Cultural: {
+    label: 'Cultural',
+    color: '#E11D48',
+    bg: '#FFE4E6',
+    icon: 'color-palette',
+  },
+  Traditional: {
+    label: 'Traditional',
+    color: '#B45309',
+    bg: '#FEF3C7',
+    icon: 'flame',
+  },
+  Native: {
+    label: 'Native',
+    color: '#047857',
+    bg: '#D1FAE5',
+    icon: 'leaf',
+  },
   Music: {
     label: 'Music',
     color: '#7C3AED',
@@ -75,11 +101,53 @@ export const EVENT_CATEGORY_META: Record<EventCategory, CategoryMeta> = {
     bg: '#E0F2FE',
     icon: 'hardware-chip',
   },
+  Campus: {
+    label: 'Campus',
+    color: '#4F46E5',
+    bg: '#EEF2FF',
+    icon: 'sparkles',
+  },
+};
+
+export const FESTIVAL_CATEGORIES: FestivalCategory[] = [
+  'Cultural',
+  'Traditional',
+  'Native',
+  'Music',
+  'Tech',
+  'Campus',
+];
+
+export const EVENT_CATEGORY_META: Record<EventCategory, CategoryMeta> = {
   Cultural: {
     label: 'Cultural',
     color: '#E11D48',
     bg: '#FFE4E6',
     icon: 'color-palette',
+  },
+  Traditional: {
+    label: 'Traditional',
+    color: '#B45309',
+    bg: '#FEF3C7',
+    icon: 'flame',
+  },
+  Native: {
+    label: 'Native',
+    color: '#047857',
+    bg: '#D1FAE5',
+    icon: 'leaf',
+  },
+  Music: {
+    label: 'Music',
+    color: '#7C3AED',
+    bg: '#F3EEFF',
+    icon: 'musical-notes',
+  },
+  Tech: {
+    label: 'Tech',
+    color: '#0284C7',
+    bg: '#E0F2FE',
+    icon: 'hardware-chip',
   },
   Food: {
     label: 'Food',
@@ -102,9 +170,11 @@ export const EVENT_CATEGORY_META: Record<EventCategory, CategoryMeta> = {
 };
 
 export const EVENT_CATEGORIES: EventCategory[] = [
+  'Cultural',
+  'Traditional',
+  'Native',
   'Music',
   'Tech',
-  'Cultural',
   'Food',
   'Workshop',
   'Social',

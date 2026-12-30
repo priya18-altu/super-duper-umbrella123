@@ -9,11 +9,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePlaniva } from '../context/PlanivaContext';
-import { EventCategory, FestivalEvent, TabKey } from '../types';
+import { EventCategory, FestivalCategory, FestivalEvent, TabKey } from '../types';
 import {
   colors,
   EVENT_CATEGORIES,
   EVENT_CATEGORY_META,
+  FESTIVAL_CATEGORIES,
+  FESTIVAL_CATEGORY_META,
   radius,
   shadowCard,
   spacing,
@@ -58,21 +60,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | 'All'>('All');
+  const [selectedFestivalCategory, setSelectedFestivalCategory] = useState<
+    FestivalCategory | 'All'
+  >('All');
   const [selectedFestivalName, setSelectedFestivalName] = useState<string | null>(null);
 
   const sortedFestivals = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return [...festivals]
       .filter((f) => {
+        if (
+          selectedFestivalCategory !== 'All' &&
+          f.category !== selectedFestivalCategory
+        ) {
+          return false;
+        }
         if (!q) return true;
         return (
           f.name.toLowerCase().includes(q) ||
           f.tagline.toLowerCase().includes(q) ||
-          f.campus.toLowerCase().includes(q)
+          f.campus.toLowerCase().includes(q) ||
+          f.category.toLowerCase().includes(q)
         );
       })
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
-  }, [festivals, searchQuery]);
+  }, [festivals, searchQuery, selectedFestivalCategory]);
 
   const festivalStats = useMemo(() => {
     const map: Record<string, { total: number; going: number }> = {};
@@ -87,12 +99,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const upcomingEvents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const allowedFestivalNames =
+      selectedFestivalCategory === 'All'
+        ? null
+        : new Set(
+            festivals
+              .filter((f) => f.category === selectedFestivalCategory)
+              .map((f) => f.name.trim().toLowerCase())
+          );
+
     return events
       .filter((e) => {
+        const festKey = e.festivalName.trim().toLowerCase();
+        if (allowedFestivalNames && !allowedFestivalNames.has(festKey)) {
+          return false;
+        }
         if (
           selectedFestivalName &&
-          e.festivalName.trim().toLowerCase() !==
-            selectedFestivalName.trim().toLowerCase()
+          festKey !== selectedFestivalName.trim().toLowerCase()
         ) {
           return false;
         }
@@ -111,7 +135,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         if (a.date !== b.date) return a.date.localeCompare(b.date);
         return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
       });
-  }, [events, searchQuery, selectedCategory, selectedFestivalName]);
+  }, [
+    events,
+    festivals,
+    searchQuery,
+    selectedCategory,
+    selectedFestivalCategory,
+    selectedFestivalName,
+  ]);
 
   const nextSpotlightEvent = useMemo(() => {
     const upcomingGoing = events
@@ -275,10 +306,97 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </View>
 
-      {/* ALL FESTIVALS SECTION */}
+      {/* FESTIVAL CATEGORIES SECTION */}
       <View style={styles.sectionHeader}>
         <View style={styles.sectionTitleGroup}>
-          <Text style={styles.sectionTitle}>All Festivals</Text>
+          <Text style={styles.sectionTitle}>Festival Categories</Text>
+          <View style={styles.countBadge}>
+            <Text style={styles.countBadgeText}>{FESTIVAL_CATEGORIES.length}</Text>
+          </View>
+        </View>
+        {selectedFestivalCategory !== 'All' && (
+          <Pressable
+            onPress={() => {
+              setSelectedFestivalCategory('All');
+              setSelectedFestivalName(null);
+            }}
+            style={styles.clearFilterPill}
+          >
+            <Ionicons name="close" size={13} color={colors.indigo} />
+            <Text style={styles.clearFilterText}>All</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filterRow}
+      >
+        <Pressable
+          onPress={() => {
+            setSelectedFestivalCategory('All');
+            setSelectedFestivalName(null);
+          }}
+          style={[
+            styles.filterChip,
+            selectedFestivalCategory === 'All' && styles.filterChipActive,
+          ]}
+        >
+          <Text
+            style={[
+              styles.filterChipText,
+              selectedFestivalCategory === 'All' && styles.filterChipTextActive,
+            ]}
+          >
+            All ({festivals.length})
+          </Text>
+        </Pressable>
+
+        {FESTIVAL_CATEGORIES.map((cat) => {
+          const meta = FESTIVAL_CATEGORY_META[cat];
+          const active = selectedFestivalCategory === cat;
+          return (
+            <Pressable
+              key={cat}
+              onPress={() => {
+                setSelectedFestivalCategory(cat);
+                setSelectedFestivalName(null);
+              }}
+              style={[
+                styles.filterChip,
+                active && {
+                  backgroundColor: meta.color,
+                  borderColor: meta.color,
+                },
+              ]}
+            >
+              <Ionicons
+                name={meta.icon}
+                size={13}
+                color={active ? '#FFFFFF' : meta.color}
+              />
+              <Text
+                style={[
+                  styles.filterChipText,
+                  active && styles.filterChipTextActive,
+                ]}
+              >
+                {meta.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {/* ALL FESTIVALS SECTION */}
+      <View style={[styles.sectionHeader, { marginTop: spacing.sm }]}>
+        <View style={styles.sectionTitleGroup}>
+          <Text style={styles.sectionTitle}>
+            {selectedFestivalCategory === 'All'
+              ? 'All Festivals'
+              : `${selectedFestivalCategory} Festivals`}
+          </Text>
           <View style={styles.countBadge}>
             <Text style={styles.countBadgeText}>{sortedFestivals.length}</Text>
           </View>
@@ -427,10 +545,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             Try clearing your filter or add a new campus fest event to your lineup.
           </Text>
           <View style={styles.emptyActionsRow}>
-            {(selectedFestivalName || selectedCategory !== 'All' || searchQuery) && (
+            {(selectedFestivalName ||
+              selectedFestivalCategory !== 'All' ||
+              selectedCategory !== 'All' ||
+              searchQuery) && (
               <Pressable
                 onPress={() => {
                   setSelectedFestivalName(null);
+                  setSelectedFestivalCategory('All');
                   setSelectedCategory('All');
                   setSearchQuery('');
                 }}

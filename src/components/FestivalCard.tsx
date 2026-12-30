@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Festival } from '../types';
-import { colors, radius, spacing } from '../theme';
+import { colors, FESTIVAL_CATEGORY_META, radius, spacing } from '../theme';
 import { formatDayMonth, getDaysUntil } from '../utils/date';
 
 interface FestivalCardProps {
@@ -30,6 +30,7 @@ export const FestivalCard: React.FC<FestivalCardProps> = ({
 
   const countdownLabel =
     days > 0 ? `${days}d left` : days === 0 ? 'Today!' : 'Live / Past';
+  const catMeta = FESTIVAL_CATEGORY_META[festival.category];
 
   return (
     <Pressable
@@ -71,6 +72,11 @@ export const FestivalCard: React.FC<FestivalCardProps> = ({
             {selected ? 'Selected' : countdownLabel}
           </Text>
         </View>
+      </View>
+
+      <View style={styles.categoryBadge}>
+        <Ionicons name={catMeta.icon} size={11} color="#FFFFFF" />
+        <Text style={styles.categoryBadgeText}>{catMeta.label}</Text>
       </View>
 
       <Text style={styles.name} numberOfLines={1}>
@@ -162,6 +168,23 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     color: '#FFFFFF',
+  },
+  categoryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    marginBottom: 6,
+  },
+  categoryBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 0.3,
   },
   name: {
     fontSize: 17,

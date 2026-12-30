@@ -1,10 +1,20 @@
 export type EventCategory =
+  | 'Cultural'
+  | 'Traditional'
+  | 'Native'
   | 'Music'
   | 'Tech'
-  | 'Cultural'
   | 'Food'
   | 'Workshop'
   | 'Social';
+
+export type FestivalCategory =
+  | 'Cultural'
+  | 'Traditional'
+  | 'Native'
+  | 'Music'
+  | 'Tech'
+  | 'Campus';
 
 export type RsvpStatus = 'none' | 'interested' | 'going';
 
@@ -66,6 +76,7 @@ export interface StudentProfile {
 export interface Festival {
   id: string;
   name: string;
+  category: FestivalCategory;
   tagline: string;
   campus: string;
   /** YYYY-MM-DD */
@@ -80,6 +91,7 @@ export interface Festival {
     | 'hardware-chip'
     | 'color-palette'
     | 'flame'
+    | 'leaf'
     | 'planet';
 }
 

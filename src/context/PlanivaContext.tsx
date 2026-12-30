@@ -386,6 +386,14 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       extras.push({
         id: `fest-custom-${key.replace(/[^a-z0-9]+/g, '-')}`,
         name: evt.festivalName.trim(),
+        category:
+          evt.category === 'Cultural' ||
+          evt.category === 'Traditional' ||
+          evt.category === 'Native' ||
+          evt.category === 'Music' ||
+          evt.category === 'Tech'
+            ? evt.category
+            : 'Campus',
         tagline: `Events at ${evt.venue}`,
         campus: state.profile.campusName,
         startDate: evt.date,

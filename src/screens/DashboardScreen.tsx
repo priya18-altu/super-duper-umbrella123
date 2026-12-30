@@ -8,6 +8,7 @@ import {
   CHECKLIST_GROUPS,
   colors,
   EVENT_CATEGORY_META,
+  FESTIVAL_CATEGORY_META,
   radius,
   shadowCard,
   spacing,
@@ -260,6 +261,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       <View style={[styles.cardBlock, shadowCard]}>
         {festivalPlans.map((plan, idx) => {
           const isLast = idx === festivalPlans.length - 1;
+          const catMeta = FESTIVAL_CATEGORY_META[plan.festival.category];
           const daysLabel =
             plan.days > 0
               ? `${plan.days}d left`
@@ -295,10 +297,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   </View>
                 </View>
 
-                <Text style={styles.festMeta}>
-                  {plan.going} going · {plan.interested} saved · {plan.total} total event
-                  {plan.total === 1 ? '' : 's'}
-                </Text>
+                <View style={styles.festMetaRow}>
+                  <View style={[styles.festCatPill, { backgroundColor: catMeta.bg }]}>
+                    <Ionicons name={catMeta.icon} size={10} color={catMeta.color} />
+                    <Text style={[styles.festCatText, { color: catMeta.color }]}>
+                      {catMeta.label}
+                    </Text>
+                  </View>
+                  <Text style={styles.festMeta} numberOfLines={1}>
+                    {plan.going} going · {plan.interested} saved · {plan.total} total
+                  </Text>
+                </View>
 
                 <View style={styles.barRow}>
                   <View style={styles.miniTrack}>
@@ -771,7 +780,25 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.primary,
   },
+  festMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  festCatPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  festCatText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
   festMeta: {
+    flex: 1,
     fontSize: 11,
     color: colors.textMuted,
     fontWeight: '500',
