@@ -13,6 +13,7 @@ import {
   Festival,
   FestivalEvent,
   PlanivaState,
+  RegisteredUser,
   RsvpStatus,
   StudentProfile,
 } from '../types';
@@ -24,9 +25,20 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+/** Simple local-only non-cryptographic digest so raw passwords are not stored in AsyncStorage */
+function hashPasswordDemo(password: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < password.length; i++) {
+    hash ^= password.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `demo-${(hash >>> 0).toString(16)}`;
+}
+
 interface PlanivaContextValue {
   isHydrated: boolean;
   profile: StudentProfile;
+  user: RegisteredUser | null;
   festivals: Festival[];
   events: FestivalEvent[];
   expenses: ExpenseItem[];
@@ -56,6 +68,10 @@ interface PlanivaContextValue {
   toggleChecklistItem: (id: string) => void;
   deleteChecklistItem: (id: string) => void;
   resetChecklistChecks: () => void;
+
+  // Account registration
+  registerUser: (name: string, email: string, password: string) => void;
+  signOutUser: () => void;
 
   // Profile & reset
   updateProfile: (patch: Partial<StudentProfile>) => void;
@@ -239,6 +255,35 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     }));
   }, []);
 
+  const registerUser = useCallback(
+    (name: string, email: string, password: string) => {
+      const cleanName = name.trim();
+      const cleanEmail = email.trim().toLowerCase();
+      const newUser: RegisteredUser = {
+        name: cleanName,
+        email: cleanEmail,
+        passwordHash: hashPasswordDemo(password),
+        registeredAt: new Date().toISOString(),
+      };
+      setState((prev) => ({
+        ...prev,
+        user: newUser,
+        profile: {
+          ...prev.profile,
+          studentName: cleanName || prev.profile.studentName,
+        },
+      }));
+    },
+    []
+  );
+
+  const signOutUser = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      user: null,
+    }));
+  }, []);
+
   const updateProfile = useCallback((patch: Partial<StudentProfile>) => {
     setState((prev) => ({
       ...prev,
@@ -302,6 +347,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     () => ({
       isHydrated,
       profile: state.profile,
+      user: state.user,
       festivals: derivedFestivals,
       events: state.events,
       expenses: state.expenses,
@@ -325,6 +371,8 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleChecklistItem,
       deleteChecklistItem,
       resetChecklistChecks,
+      registerUser,
+      signOutUser,
       updateProfile,
       resetAllData,
     }),
@@ -351,6 +399,8 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleChecklistItem,
       deleteChecklistItem,
       resetChecklistChecks,
+      registerUser,
+      signOutUser,
       updateProfile,
       resetAllData,
     ]

@@ -83,8 +83,16 @@ export interface Festival {
     | 'planet';
 }
 
+export interface RegisteredUser {
+  name: string;
+  email: string;
+  passwordHash: string;
+  registeredAt: string;
+}
+
 export interface PlanivaState {
   profile: StudentProfile;
+  user: RegisteredUser | null;
   festivals: Festival[];
   events: FestivalEvent[];
   expenses: ExpenseItem[];

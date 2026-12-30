@@ -20,6 +20,7 @@ export async function loadPlanivaState(): Promise<PlanivaState | null> {
     }
     return {
       profile: parsed.profile,
+      user: parsed.user ?? null,
       festivals:
         Array.isArray(parsed.festivals) && parsed.festivals.length > 0
           ? parsed.festivals

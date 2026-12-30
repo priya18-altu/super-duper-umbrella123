@@ -24,6 +24,7 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
 import { ChecklistScreen } from './src/screens/ChecklistScreen';
+import { RegisterScreen } from './src/screens/RegisterScreen';
 
 type ConfirmState = {
   title: string;
@@ -37,6 +38,7 @@ const PlanivaShell: React.FC = () => {
   const {
     isHydrated,
     profile,
+    user,
     events,
     expenses,
     checklist,
@@ -50,11 +52,15 @@ const PlanivaShell: React.FC = () => {
     updateExpense,
     deleteExpense,
     logEventTicketExpense,
+    registerUser,
+    signOutUser,
     updateProfile,
     resetAllData,
   } = usePlaniva();
 
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [showRegisterScreen, setShowRegisterScreen] = useState(false);
+  const [hasDismissedRegister, setHasDismissedRegister] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [eventFormVisible, setEventFormVisible] = useState(false);
   const [editingEvent, setEditingEvent] = useState<FestivalEvent | null>(null);
@@ -189,6 +195,31 @@ const PlanivaShell: React.FC = () => {
     );
   }
 
+  const shouldShowRegister = showRegisterScreen || (!user && !hasDismissedRegister);
+
+  if (shouldShowRegister) {
+    return (
+      <View style={styles.outerShell}>
+        <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+          <StatusBar style="dark" />
+          <RegisterScreen
+            existingUser={user}
+            onRegister={(name, email, password) => {
+              registerUser(name, email, password);
+              setShowRegisterScreen(false);
+              setHasDismissedRegister(true);
+              showToast(`Welcome, ${name}!`);
+            }}
+            onSkip={() => {
+              setShowRegisterScreen(false);
+              setHasDismissedRegister(true);
+            }}
+          />
+        </SafeAreaView>
+      </View>
+    );
+  }
+
   const pendingChecklistCount = Math.max(0, checklist.length - checklistDoneCount);
   const clashCount = Object.keys(clashMap).length;
   const showFab = activeTab === 'home' || activeTab === 'budget';
@@ -204,6 +235,7 @@ const PlanivaShell: React.FC = () => {
               onOpenEvent={(evt) => setSelectedEventId(evt.id)}
               onAddEvent={() => openAddEvent()}
               onOpenSettings={() => setSettingsVisible(true)}
+              onOpenRegister={() => setShowRegisterScreen(true)}
               onJumpToTab={setActiveTab}
             />
           )}
@@ -311,7 +343,18 @@ const PlanivaShell: React.FC = () => {
         <SettingsModal
           visible={settingsVisible}
           profile={profile}
+          user={user}
           onClose={() => setSettingsVisible(false)}
+          onOpenRegister={() => {
+            setSettingsVisible(false);
+            setShowRegisterScreen(true);
+          }}
+          onSignOut={() => {
+            signOutUser();
+            setSettingsVisible(false);
+            setShowRegisterScreen(true);
+            showToast('Signed out');
+          }}
           onSave={(patch) => {
             updateProfile(patch);
             showToast('Preferences saved');

@@ -69,6 +69,7 @@ export function createSeedState(): PlanivaState {
       budgetLimit: 120,
       currencySymbol: '$',
     },
+    user: null,
     festivals,
     events: [
       {

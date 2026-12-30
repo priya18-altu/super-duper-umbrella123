@@ -33,6 +33,7 @@ interface HomeScreenProps {
   onOpenEvent: (event: FestivalEvent) => void;
   onAddEvent: () => void;
   onOpenSettings: () => void;
+  onOpenRegister: () => void;
   onJumpToTab: (tab: TabKey) => void;
 }
 
@@ -40,6 +41,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenEvent,
   onAddEvent,
   onOpenSettings,
+  onOpenRegister,
   onJumpToTab,
 }) => {
   const {
@@ -157,8 +159,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Ionicons name="options-outline" size={19} color={colors.text} />
           </Pressable>
           <Pressable
-            onPress={onOpenSettings}
-            accessibilityLabel="Student profile"
+            onPress={onOpenRegister}
+            accessibilityLabel="Open student registration"
             style={({ pressed }) => [
               styles.avatarCircle,
               pressed && { opacity: 0.85 },

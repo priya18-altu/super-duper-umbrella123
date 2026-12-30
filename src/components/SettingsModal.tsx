@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { StudentProfile } from '../types';
+import { RegisteredUser, StudentProfile } from '../types';
 import { colors, radius, spacing } from '../theme';
 import { parseISODate } from '../utils/date';
 
@@ -20,7 +20,10 @@ const CURRENCY_OPTIONS = ['$', '₹', '€', '£'];
 interface SettingsModalProps {
   visible: boolean;
   profile: StudentProfile;
+  user: RegisteredUser | null;
   onClose: () => void;
+  onOpenRegister: () => void;
+  onSignOut: () => void;
   onSave: (patch: Partial<StudentProfile>) => void;
   onRequestReset: () => void;
 }
@@ -28,7 +31,10 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   visible,
   profile,
+  user,
   onClose,
+  onOpenRegister,
+  onSignOut,
   onSave,
   onRequestReset,
 }) => {
@@ -106,6 +112,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Ionicons name="alert-circle" size={16} color={colors.danger} />
                 <Text style={styles.errorText}>{error}</Text>
               </View>
+            )}
+
+            <View style={styles.accountCard}>
+              <View style={styles.accountIcon}>
+                <Ionicons
+                  name={user ? 'person-circle' : 'person-add-outline'}
+                  size={24}
+                  color={user ? colors.success : colors.indigo}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.accountTitle}>
+                  {user ? user.name : 'No account registered'}
+                </Text>
+                <Text style={styles.accountSub} numberOfLines={1}>
+                  {user ? user.email : 'Register with name, email & password'}
+                </Text>
+              </View>
+              <Pressable onPress={onOpenRegister} style={styles.accountBtn}>
+                <Text style={styles.accountBtnText}>
+                  {user ? 'Edit' : 'Register'}
+                </Text>
+              </Pressable>
+            </View>
+            {user && (
+              <Pressable onPress={onSignOut} style={styles.signOutLink}>
+                <Text style={styles.signOutText}>Sign out of account</Text>
+              </Pressable>
             )}
 
             <Text style={styles.label}>Your name</Text>
@@ -270,6 +304,56 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
+    color: colors.danger,
+  },
+  accountCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: 4,
+  },
+  accountIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  accountSub: {
+    fontSize: 12,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  accountBtn: {
+    backgroundColor: colors.indigoSoft,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+  },
+  accountBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.indigo,
+  },
+  signOutLink: {
+    alignSelf: 'flex-end',
+    paddingVertical: 4,
+    marginBottom: 4,
+  },
+  signOutText: {
+    fontSize: 12,
+    fontWeight: '700',
     color: colors.danger,
   },
   label: {
