@@ -22,9 +22,12 @@ import {
   formatCountdownLabel,
   formatCurrency,
   formatShortDate,
+  getDaysUntil,
   timeToMinutes,
 } from '../utils/date';
 import { EventCard } from '../components/EventCard';
+import { FestivalCard } from '../components/FestivalCard';
+import { PlanivaLogo } from '../components/PlanivaLogo';
 
 interface HomeScreenProps {
   onOpenEvent: (event: FestivalEvent) => void;
@@ -41,6 +44,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const {
     profile,
+    festivals,
     events,
     clashMap,
     goingCount,
@@ -52,11 +56,44 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | 'All'>('All');
+  const [selectedFestivalName, setSelectedFestivalName] = useState<string | null>(null);
 
-  const filteredEvents = useMemo(() => {
+  const sortedFestivals = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return [...festivals]
+      .filter((f) => {
+        if (!q) return true;
+        return (
+          f.name.toLowerCase().includes(q) ||
+          f.tagline.toLowerCase().includes(q) ||
+          f.campus.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  }, [festivals, searchQuery]);
+
+  const festivalStats = useMemo(() => {
+    const map: Record<string, { total: number; going: number }> = {};
+    for (const evt of events) {
+      const key = evt.festivalName.trim().toLowerCase();
+      if (!map[key]) map[key] = { total: 0, going: 0 };
+      map[key].total += 1;
+      if (evt.rsvp === 'going') map[key].going += 1;
+    }
+    return map;
+  }, [events]);
+
+  const upcomingEvents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return events
       .filter((e) => {
+        if (
+          selectedFestivalName &&
+          e.festivalName.trim().toLowerCase() !==
+            selectedFestivalName.trim().toLowerCase()
+        ) {
+          return false;
+        }
         if (selectedCategory !== 'All' && e.category !== selectedCategory) {
           return false;
         }
@@ -72,7 +109,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         if (a.date !== b.date) return a.date.localeCompare(b.date);
         return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
       });
-  }, [events, searchQuery, selectedCategory]);
+  }, [events, searchQuery, selectedCategory, selectedFestivalName]);
+
+  const nextSpotlightEvent = useMemo(() => {
+    const upcomingGoing = events
+      .filter((e) => e.rsvp === 'going' && getDaysUntil(e.date) >= 0)
+      .sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+      });
+    return upcomingGoing[0] ?? null;
+  }, [events]);
 
   const checklistPct =
     checklist.length > 0
@@ -80,6 +127,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       : 0;
 
   const clashEventCount = Object.keys(clashMap).length;
+  const studentInitial = (profile.studentName.trim()[0] || 'S').toUpperCase();
+
+  const handleToggleFestival = (name: string) => {
+    setSelectedFestivalName((prev) => (prev === name ? null : name));
+  };
 
   return (
     <ScrollView
@@ -88,36 +140,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Top Header */}
-      <View style={styles.header}>
-        <View>
-          <View style={styles.brandRow}>
-            <View style={styles.logoBadge}>
-              <Ionicons name="sparkles" size={14} color="#FFFFFF" />
-            </View>
-            <Text style={styles.brandText}>PLANIVA</Text>
-          </View>
-          <Text style={styles.greeting}>Hey, {profile.studentName} 👋</Text>
-          <Text style={styles.campusText}>{profile.campusName}</Text>
-        </View>
+      {/* Top Brand Bar with PLANIVA Logo */}
+      <View style={styles.brandBar}>
+        <PlanivaLogo size="md" showTagline />
 
-        <Pressable
-          onPress={onOpenSettings}
-          accessibilityLabel="Open planner settings"
-          style={({ pressed }) => [
-            styles.settingsBtn,
-            shadowCard,
-            pressed && { opacity: 0.75 },
-          ]}
-        >
-          <Ionicons name="options-outline" size={20} color={colors.text} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={onOpenSettings}
+            accessibilityLabel="Open planner settings"
+            style={({ pressed }) => [
+              styles.settingsBtn,
+              shadowCard,
+              pressed && { opacity: 0.78 },
+            ]}
+          >
+            <Ionicons name="options-outline" size={19} color={colors.text} />
+          </Pressable>
+          <Pressable
+            onPress={onOpenSettings}
+            accessibilityLabel="Student profile"
+            style={({ pressed }) => [
+              styles.avatarCircle,
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Text style={styles.avatarText}>{studentInitial}</Text>
+          </Pressable>
+        </View>
       </View>
 
-      {/* Festival Countdown Hero Card */}
+      {/* Friendly Greeting */}
+      <View style={styles.greetingBlock}>
+        <Text style={styles.greeting}>Hey, {profile.studentName} 👋</Text>
+        <Text style={styles.greetingSub}>
+          {festivals.length} campus festivals · {events.length} upcoming events at{' '}
+          {profile.campusName}
+        </Text>
+      </View>
+
+      {/* Featured Festival Hero Card */}
       <View style={styles.heroCard}>
         <View style={styles.heroDecorCircle1} />
         <View style={styles.heroDecorCircle2} />
+        <View style={styles.heroRing} />
 
         <View style={styles.heroTopRow}>
           <View style={styles.countdownPill}>
@@ -126,16 +191,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {formatCountdownLabel(profile.activeFestivalDate)}
             </Text>
           </View>
-          <Text style={styles.heroDate}>
-            {formatShortDate(profile.activeFestivalDate)}
-          </Text>
+          <View style={styles.heroDatePill}>
+            <Ionicons name="calendar-outline" size={12} color="rgba(255,255,255,0.88)" />
+            <Text style={styles.heroDate}>
+              {formatShortDate(profile.activeFestivalDate)}
+            </Text>
+          </View>
         </View>
 
+        <Text style={styles.heroEyebrow}>NEXT BIG FESTIVAL</Text>
         <Text style={styles.heroTitle}>{profile.activeFestivalName}</Text>
         <Text style={styles.heroSubtitle}>
-          {goingCount} event{goingCount === 1 ? '' : 's'} locked in
-          {clashEventCount > 0 ? ` · ${clashEventCount} time overlap alert` : ' · No schedule clashes'}
+          {nextSpotlightEvent
+            ? `Up next: ${nextSpotlightEvent.title} · ${nextSpotlightEvent.venue}`
+            : `${goingCount} event${goingCount === 1 ? '' : 's'} locked in`}
         </Text>
+
+        {clashEventCount > 0 && (
+          <Pressable
+            onPress={() => onJumpToTab('schedule')}
+            style={styles.heroClashChip}
+          >
+            <Ionicons name="warning" size={13} color="#FDE68A" />
+            <Text style={styles.heroClashText}>
+              {clashEventCount} time overlap alert — review schedule
+            </Text>
+            <Ionicons name="chevron-forward" size={13} color="#FDE68A" />
+          </Pressable>
+        )}
 
         <View style={styles.heroStats}>
           <Pressable
@@ -178,7 +261,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search events, stages, or workshops..."
+          placeholder="Search festivals, events, or stages..."
           placeholderTextColor={colors.textMuted}
           style={styles.searchInput}
           returnKeyType="search"
@@ -189,6 +272,93 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </Pressable>
         )}
       </View>
+
+      {/* ALL FESTIVALS SECTION */}
+      <View style={styles.sectionHeader}>
+        <View style={styles.sectionTitleGroup}>
+          <Text style={styles.sectionTitle}>All Festivals</Text>
+          <View style={styles.countBadge}>
+            <Text style={styles.countBadgeText}>{sortedFestivals.length}</Text>
+          </View>
+        </View>
+
+        {selectedFestivalName ? (
+          <Pressable
+            onPress={() => setSelectedFestivalName(null)}
+            style={styles.clearFilterPill}
+          >
+            <Ionicons name="close" size={13} color={colors.indigo} />
+            <Text style={styles.clearFilterText}>Show all</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.swipeHint}>Swipe →</Text>
+        )}
+      </View>
+
+      {sortedFestivals.length === 0 ? (
+        <View style={styles.smallEmptyCard}>
+          <Text style={styles.smallEmptyText}>
+            No festivals match "{searchQuery}".
+          </Text>
+        </View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.festivalCarousel}
+        >
+          {sortedFestivals.map((festival) => {
+            const stat =
+              festivalStats[festival.name.trim().toLowerCase()] ?? {
+                total: 0,
+                going: 0,
+              };
+            const isSelected =
+              selectedFestivalName?.trim().toLowerCase() ===
+              festival.name.trim().toLowerCase();
+            return (
+              <FestivalCard
+                key={festival.id}
+                festival={festival}
+                eventCount={stat.total}
+                goingCount={stat.going}
+                selected={isSelected}
+                onPress={() => handleToggleFestival(festival.name)}
+              />
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {/* UPCOMING EVENTS SECTION */}
+      <View style={[styles.sectionHeader, { marginTop: spacing.xl }]}>
+        <View style={styles.sectionTitleGroup}>
+          <Text style={styles.sectionTitle} numberOfLines={1}>
+            {selectedFestivalName ? selectedFestivalName : 'Upcoming Events'}
+          </Text>
+          <View style={styles.countBadge}>
+            <Text style={styles.countBadgeText}>{upcomingEvents.length}</Text>
+          </View>
+        </View>
+        <Pressable onPress={onAddEvent} style={styles.inlineAdd}>
+          <Ionicons name="add" size={16} color={colors.primary} />
+          <Text style={styles.inlineAddText}>Add event</Text>
+        </Pressable>
+      </View>
+
+      {/* Active Festival Filter Banner */}
+      {selectedFestivalName && (
+        <Pressable
+          onPress={() => setSelectedFestivalName(null)}
+          style={styles.activeFestBanner}
+        >
+          <Ionicons name="funnel" size={13} color={colors.primary} />
+          <Text style={styles.activeFestBannerText} numberOfLines={1}>
+            Filtering events in <Text style={{ fontWeight: '800' }}>{selectedFestivalName}</Text>
+          </Text>
+          <Text style={styles.activeFestReset}>Clear</Text>
+        </Pressable>
+      )}
 
       {/* Category Filter Pills */}
       <ScrollView
@@ -209,7 +379,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               selectedCategory === 'All' && styles.filterChipTextActive,
             ]}
           >
-            All ({events.length})
+            All
           </Text>
         </Pressable>
 
@@ -246,36 +416,40 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         })}
       </ScrollView>
 
-      {/* Section Title */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          {selectedCategory === 'All' ? 'Festival Lineup' : `${selectedCategory} Events`}
-        </Text>
-        <Pressable onPress={onAddEvent} style={styles.inlineAdd}>
-          <Ionicons name="add" size={16} color={colors.primary} />
-          <Text style={styles.inlineAddText}>Add event</Text>
-        </Pressable>
-      </View>
-
       {/* Event Cards */}
-      {filteredEvents.length === 0 ? (
+      {upcomingEvents.length === 0 ? (
         <View style={styles.emptyCard}>
           <Ionicons name="sparkles-outline" size={34} color={colors.textMuted} />
-          <Text style={styles.emptyTitle}>No events found</Text>
+          <Text style={styles.emptyTitle}>No upcoming events match</Text>
           <Text style={styles.emptySubtitle}>
-            Try another filter or add a new campus fest event to your plan.
+            Try clearing your filter or add a new campus fest event to your lineup.
           </Text>
-          <Pressable onPress={onAddEvent} style={styles.emptyBtn}>
-            <Text style={styles.emptyBtnText}>Add Festival Event</Text>
-          </Pressable>
+          <View style={styles.emptyActionsRow}>
+            {(selectedFestivalName || selectedCategory !== 'All' || searchQuery) && (
+              <Pressable
+                onPress={() => {
+                  setSelectedFestivalName(null);
+                  setSelectedCategory('All');
+                  setSearchQuery('');
+                }}
+                style={styles.emptyGhostBtn}
+              >
+                <Text style={styles.emptyGhostBtnText}>Clear Filters</Text>
+              </Pressable>
+            )}
+            <Pressable onPress={onAddEvent} style={styles.emptyBtn}>
+              <Text style={styles.emptyBtnText}>Add Event</Text>
+            </Pressable>
+          </View>
         </View>
       ) : (
-        filteredEvents.map((event) => (
+        upcomingEvents.map((event) => (
           <EventCard
             key={event.id}
             event={event}
             currencySymbol={profile.currencySymbol}
             clashTitles={clashMap[event.id]}
+            showFestivalBadge={!selectedFestivalName}
             onPress={() => onOpenEvent(event)}
             onToggleRsvp={() => cycleEventRsvp(event.id)}
           />
@@ -295,31 +469,42 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: 100,
   },
-  header: {
+  brandBar: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.lg,
   },
-  brandRow: {
+  headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 6,
+    gap: 8,
   },
-  logoBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
+  settingsBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandText: {
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    color: colors.primary,
+  avatarCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: colors.indigo,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  greetingBlock: {
+    marginBottom: spacing.md,
   },
   greeting: {
     fontSize: 24,
@@ -327,21 +512,11 @@ const styles = StyleSheet.create({
     color: colors.text,
     letterSpacing: -0.5,
   },
-  campusText: {
+  greetingSub: {
     fontSize: 13,
     color: colors.textMuted,
     fontWeight: '500',
     marginTop: 2,
-  },
-  settingsBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   heroCard: {
     backgroundColor: '#1E1B4B',
@@ -350,24 +525,39 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     overflow: 'hidden',
     position: 'relative',
+    shadowColor: '#1E1B4B',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 5,
   },
   heroDecorCircle1: {
     position: 'absolute',
-    top: -40,
+    top: -42,
     right: -30,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(255, 90, 54, 0.35)',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255, 90, 54, 0.38)',
   },
   heroDecorCircle2: {
     position: 'absolute',
     bottom: -55,
     left: -25,
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    backgroundColor: 'rgba(99, 102, 241, 0.35)',
+    width: 135,
+    height: 135,
+    borderRadius: 68,
+    backgroundColor: 'rgba(99, 102, 241, 0.38)',
+  },
+  heroRing: {
+    position: 'absolute',
+    top: 24,
+    right: 40,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 10,
+    borderColor: 'rgba(255,255,255,0.06)',
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -389,22 +579,56 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
   },
+  heroDatePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
   heroDate: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.75)',
+    fontSize: 11,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.9)',
+  },
+  heroEyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    color: 'rgba(255,255,255,0.65)',
+    marginBottom: 3,
   },
   heroTitle: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 23,
+    fontWeight: '900',
     color: '#FFFFFF',
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
   },
   heroSubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.78)',
+    color: 'rgba(255,255,255,0.8)',
     marginTop: 4,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  heroClashChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(217, 119, 6, 0.25)',
+    borderWidth: 1,
+    borderColor: 'rgba(253, 230, 138, 0.35)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    marginBottom: spacing.md,
+  },
+  heroClashText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FEF3C7',
   },
   heroStats: {
     flexDirection: 'row',
@@ -445,13 +669,107 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    marginBottom: spacing.md,
+    marginBottom: spacing.xl,
   },
   searchInput: {
     flex: 1,
     fontSize: 15,
     color: colors.text,
     paddingVertical: 0,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+    gap: 8,
+  },
+  sectionTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+    minWidth: 0,
+  },
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.4,
+    flexShrink: 1,
+  },
+  countBadge: {
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  countBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  swipeHint: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  clearFilterPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.indigoSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  clearFilterText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.indigo,
+  },
+  festivalCarousel: {
+    gap: 12,
+    paddingRight: spacing.lg,
+    paddingBottom: 4,
+  },
+  smallEmptyCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    alignItems: 'center',
+  },
+  smallEmptyText: {
+    fontSize: 13,
+    color: colors.textMuted,
+    fontWeight: '500',
+  },
+  activeFestBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: '#FFD1C5',
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: spacing.md,
+  },
+  activeFestBannerText: {
+    flex: 1,
+    fontSize: 12,
+    color: colors.text,
+  },
+  activeFestReset: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primary,
   },
   filterRow: {
     gap: 8,
@@ -479,19 +797,6 @@ const styles = StyleSheet.create({
   },
   filterChipTextActive: {
     color: '#FFFFFF',
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.text,
-    letterSpacing: -0.3,
   },
   inlineAdd: {
     flexDirection: 'row',
@@ -528,8 +833,25 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 19,
   },
-  emptyBtn: {
+  emptyActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
     marginTop: 8,
+  },
+  emptyGhostBtn: {
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: radius.md,
+  },
+  emptyGhostBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  emptyBtn: {
     backgroundColor: colors.primary,
     paddingHorizontal: 18,
     paddingVertical: 11,

@@ -10,6 +10,7 @@ interface EventCardProps {
   currencySymbol: string;
   clashTitles?: string[];
   compact?: boolean;
+  showFestivalBadge?: boolean;
   onPress: () => void;
   onToggleRsvp: () => void;
 }
@@ -19,6 +20,7 @@ export const EventCard: React.FC<EventCardProps> = ({
   currencySymbol,
   clashTitles,
   compact = false,
+  showFestivalBadge = false,
   onPress,
   onToggleRsvp,
 }) => {
@@ -64,11 +66,20 @@ export const EventCard: React.FC<EventCardProps> = ({
 
       <View style={styles.content}>
         <View style={styles.topRow}>
-          <View style={[styles.categoryPill, { backgroundColor: meta.bg }]}>
-            <Ionicons name={meta.icon} size={12} color={meta.color} />
-            <Text style={[styles.categoryText, { color: meta.color }]}>
-              {meta.label}
-            </Text>
+          <View style={styles.pillsRow}>
+            <View style={[styles.categoryPill, { backgroundColor: meta.bg }]}>
+              <Ionicons name={meta.icon} size={12} color={meta.color} />
+              <Text style={[styles.categoryText, { color: meta.color }]}>
+                {meta.label}
+              </Text>
+            </View>
+            {showFestivalBadge && (
+              <View style={styles.festivalPill}>
+                <Text style={styles.festivalPillText} numberOfLines={1}>
+                  {event.festivalName}
+                </Text>
+              </View>
+            )}
           </View>
 
           <Text
@@ -174,7 +185,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 2,
+  },
+  pillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  },
+  festivalPill: {
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    flexShrink: 1,
+  },
+  festivalPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textSecondary,
   },
   categoryPill: {
     flexDirection: 'row',

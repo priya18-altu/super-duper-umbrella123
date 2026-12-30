@@ -10,6 +10,7 @@ import {
   ChecklistGroup,
   ChecklistItem,
   ExpenseItem,
+  Festival,
   FestivalEvent,
   PlanivaState,
   RsvpStatus,
@@ -26,6 +27,7 @@ function makeId(prefix: string): string {
 interface PlanivaContextValue {
   isHydrated: boolean;
   profile: StudentProfile;
+  festivals: Festival[];
   events: FestivalEvent[];
   expenses: ExpenseItem[];
   checklist: ChecklistItem[];
@@ -272,10 +274,35 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     [state.checklist]
   );
 
+  const derivedFestivals = useMemo<Festival[]>(() => {
+    const knownNames = new Set(
+      state.festivals.map((f) => f.name.trim().toLowerCase())
+    );
+    const extras: Festival[] = [];
+    for (const evt of state.events) {
+      const key = evt.festivalName.trim().toLowerCase();
+      if (!key || knownNames.has(key)) continue;
+      knownNames.add(key);
+      extras.push({
+        id: `fest-custom-${key.replace(/[^a-z0-9]+/g, '-')}`,
+        name: evt.festivalName.trim(),
+        tagline: `Events at ${evt.venue}`,
+        campus: state.profile.campusName,
+        startDate: evt.date,
+        endDate: evt.date,
+        themeColor: '#1E293B',
+        accentColor: '#FF5A36',
+        icon: 'planet',
+      });
+    }
+    return [...state.festivals, ...extras];
+  }, [state.festivals, state.events, state.profile.campusName]);
+
   const value = useMemo<PlanivaContextValue>(
     () => ({
       isHydrated,
       profile: state.profile,
+      festivals: derivedFestivals,
       events: state.events,
       expenses: state.expenses,
       checklist: state.checklist,
@@ -304,6 +331,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     [
       isHydrated,
       state,
+      derivedFestivals,
       clashMap,
       totalSpent,
       budgetRemaining,

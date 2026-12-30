@@ -63,8 +63,29 @@ export interface StudentProfile {
   currencySymbol: string;
 }
 
+export interface Festival {
+  id: string;
+  name: string;
+  tagline: string;
+  campus: string;
+  /** YYYY-MM-DD */
+  startDate: string;
+  /** YYYY-MM-DD */
+  endDate: string;
+  themeColor: string;
+  accentColor: string;
+  icon:
+    | 'sparkles'
+    | 'musical-notes'
+    | 'hardware-chip'
+    | 'color-palette'
+    | 'flame'
+    | 'planet';
+}
+
 export interface PlanivaState {
   profile: StudentProfile;
+  festivals: Festival[];
   events: FestivalEvent[];
   expenses: ExpenseItem[];
   checklist: ChecklistItem[];

@@ -14,6 +14,7 @@ import { PlanivaProvider, usePlaniva } from './src/context/PlanivaContext';
 import { ExpenseItem, FestivalEvent, TabKey } from './src/types';
 import { colors, radius, shadowFloating } from './src/theme';
 import { BottomTabBar } from './src/components/BottomTabBar';
+import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { EventDetailModal } from './src/components/EventDetailModal';
 import { EventFormModal } from './src/components/EventFormModal';
 import { ExpenseFormModal } from './src/components/ExpenseFormModal';
@@ -182,11 +183,8 @@ const PlanivaShell: React.FC = () => {
   if (!isHydrated) {
     return (
       <View style={styles.loadingScreen}>
-        <View style={styles.loadingBadge}>
-          <Ionicons name="sparkles" size={28} color="#FFFFFF" />
-        </View>
-        <Text style={styles.loadingTitle}>PLANIVA</Text>
-        <ActivityIndicator color={colors.primary} style={{ marginTop: 14 }} />
+        <PlanivaLogo size="lg" showTagline />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: 18 }} />
       </View>
     );
   }
@@ -369,21 +367,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  loadingBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  loadingTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: 2,
-    color: colors.text,
   },
   fab: {
     position: 'absolute',

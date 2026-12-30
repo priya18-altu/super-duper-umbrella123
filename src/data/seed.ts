@@ -1,10 +1,64 @@
-import { PlanivaState } from '../types';
+import { Festival, PlanivaState } from '../types';
 import { addDaysISO } from '../utils/date';
 
+export function createSeedFestivals(): Festival[] {
+  return [
+    {
+      id: 'fest-aura',
+      name: 'Aura Campus Fest',
+      tagline: 'Music, food trucks & rooftop vibes',
+      campus: 'Main Quad',
+      startDate: addDaysISO(2),
+      endDate: addDaysISO(4),
+      themeColor: '#1E1B4B',
+      accentColor: '#FF5A36',
+      icon: 'sparkles',
+    },
+    {
+      id: 'fest-byteforge',
+      name: 'ByteForge TechFest',
+      tagline: 'Hackathons, AI demos & robotics',
+      campus: 'Innovation Block',
+      startDate: addDaysISO(6),
+      endDate: addDaysISO(8),
+      themeColor: '#0C4A6E',
+      accentColor: '#38BDF8',
+      icon: 'hardware-chip',
+    },
+    {
+      id: 'fest-palette',
+      name: 'Palette Cultural Week',
+      tagline: 'Dance, indie film & street murals',
+      campus: 'Arts Courtyard',
+      startDate: addDaysISO(11),
+      endDate: addDaysISO(14),
+      themeColor: '#881337',
+      accentColor: '#FB7185',
+      icon: 'color-palette',
+    },
+    {
+      id: 'fest-neon',
+      name: 'Neon Beats Night',
+      tagline: 'Open-air DJ sets & student bands',
+      campus: 'Amphitheatre',
+      startDate: addDaysISO(17),
+      endDate: addDaysISO(18),
+      themeColor: '#4C1D95',
+      accentColor: '#C084FC',
+      icon: 'musical-notes',
+    },
+  ];
+}
+
 export function createSeedState(): PlanivaState {
+  const festivals = createSeedFestivals();
   const day1 = addDaysISO(2);
   const day2 = addDaysISO(3);
   const day3 = addDaysISO(4);
+  const techDay = addDaysISO(6);
+  const techDay2 = addDaysISO(7);
+  const cultDay = addDaysISO(11);
+  const neonDay = addDaysISO(17);
 
   return {
     profile: {
@@ -15,6 +69,7 @@ export function createSeedState(): PlanivaState {
       budgetLimit: 120,
       currencySymbol: '$',
     },
+    festivals,
     events: [
       {
         id: 'evt-1',
@@ -113,6 +168,62 @@ export function createSeedState(): PlanivaState {
         rsvp: 'interested',
         notes: 'Bring 1-2 records or swap stickers at the indie booth.',
         friendsCount: 2,
+      },
+      {
+        id: 'evt-8',
+        title: 'RoboWars Arena Qualifiers',
+        festivalName: 'ByteForge TechFest',
+        category: 'Tech',
+        date: techDay,
+        startTime: '14:00',
+        endTime: '17:00',
+        venue: 'Engineering Dome',
+        price: 0,
+        rsvp: 'interested',
+        notes: 'Front-row bleachers fill up fast — arrive 20 mins early.',
+        friendsCount: 4,
+      },
+      {
+        id: 'evt-9',
+        title: 'Build Your First Game Jam',
+        festivalName: 'ByteForge TechFest',
+        category: 'Workshop',
+        date: techDay2,
+        startTime: '10:30',
+        endTime: '13:30',
+        venue: 'Maker Studio 4',
+        price: 8,
+        rsvp: 'none',
+        notes: 'Beginner-friendly Godot & Unity tracks with free pizza.',
+        friendsCount: 3,
+      },
+      {
+        id: 'evt-10',
+        title: 'Midnight Indie Film Screening',
+        festivalName: 'Palette Cultural Week',
+        category: 'Cultural',
+        date: cultDay,
+        startTime: '19:30',
+        endTime: '22:00',
+        venue: 'Open Arts Lawn',
+        price: 5,
+        rsvp: 'none',
+        notes: 'Bring a picnic blanket; popcorn stand opens at 7:00 PM.',
+        friendsCount: 5,
+      },
+      {
+        id: 'evt-11',
+        title: 'Neon Rooftop DJ Finale',
+        festivalName: 'Neon Beats Night',
+        category: 'Music',
+        date: neonDay,
+        startTime: '20:30',
+        endTime: '23:30',
+        venue: 'Main Amphitheatre',
+        price: 14,
+        rsvp: 'none',
+        notes: 'Featuring 3 student DJs + laser light show finale.',
+        friendsCount: 9,
       },
     ],
     expenses: [
