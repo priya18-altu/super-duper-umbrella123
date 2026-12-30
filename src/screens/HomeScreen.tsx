@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -40,19 +40,25 @@ import { PlanivaLogo } from '../components/PlanivaLogo';
 interface HomeScreenProps {
   onOpenEvent: (event: FestivalEvent) => void;
   onOpenFestivalInfo: (festival: Festival) => void;
+  onOpenSearch: () => void;
   onAddEvent: () => void;
   onOpenSettings: () => void;
   onOpenRegister: () => void;
   onJumpToTab: (tab: TabKey) => void;
+  focusedFestivalName?: string | null;
+  onClearFocusedFestival?: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenEvent,
   onOpenFestivalInfo,
+  onOpenSearch,
   onAddEvent,
   onOpenSettings,
   onOpenRegister,
   onJumpToTab,
+  focusedFestivalName,
+  onClearFocusedFestival,
 }) => {
   const {
     profile,
@@ -72,6 +78,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     FestivalCategory | 'All'
   >('All');
   const [selectedFestivalName, setSelectedFestivalName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (focusedFestivalName) {
+      setSelectedFestivalName(focusedFestivalName);
+      setSelectedFestivalCategory('All');
+      setSelectedCategory('All');
+      onClearFocusedFestival?.();
+    }
+  }, [focusedFestivalName, onClearFocusedFestival]);
 
   const sortedFestivals = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -186,6 +201,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <PlanivaLogo size="md" showTagline />
 
         <View style={styles.headerActions}>
+          <Pressable
+            onPress={onOpenSearch}
+            accessibilityLabel="Search festivals by name or category"
+            style={({ pressed }) => [
+              styles.settingsBtn,
+              shadowCard,
+              pressed && { opacity: 0.78 },
+            ]}
+          >
+            <Ionicons name="search-outline" size={19} color={colors.text} />
+          </Pressable>
           <Pressable
             onPress={onOpenSettings}
             accessibilityLabel="Open planner settings"
@@ -302,14 +328,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search festivals, events, or stages..."
+          placeholder="Search festivals by name or category..."
           placeholderTextColor={colors.textMuted}
           style={styles.searchInput}
           returnKeyType="search"
         />
-        {searchQuery.length > 0 && (
+        {searchQuery.length > 0 ? (
           <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
             <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={onOpenSearch}
+            accessibilityLabel="Open festival search filters"
+            style={styles.searchModeBtn}
+          >
+            <Ionicons name="options-outline" size={14} color={colors.primary} />
+            <Text style={styles.searchModeText}>Filter</Text>
           </Pressable>
         )}
       </View>
@@ -829,6 +864,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
     paddingVertical: 0,
+  },
+  searchModeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  searchModeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
   },
   sectionHeader: {
     flexDirection: 'row',

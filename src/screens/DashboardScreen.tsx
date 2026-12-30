@@ -26,6 +26,7 @@ import { PlanivaLogo } from '../components/PlanivaLogo';
 interface DashboardScreenProps {
   onOpenEvent: (event: FestivalEvent) => void;
   onOpenFestivalInfo: (festival: Festival) => void;
+  onOpenSearch: () => void;
   onJumpToTab: (tab: TabKey) => void;
   onOpenSettings: () => void;
 }
@@ -33,6 +34,7 @@ interface DashboardScreenProps {
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onOpenEvent,
   onOpenFestivalInfo,
+  onOpenSearch,
   onJumpToTab,
   onOpenSettings,
 }) => {
@@ -137,17 +139,30 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             Hi {profile.studentName}, here are your plans & task progress
           </Text>
         </View>
-        <Pressable
-          onPress={onOpenSettings}
-          accessibilityLabel="Open planner settings"
-          style={({ pressed }) => [
-            styles.settingsBtn,
-            shadowCard,
-            pressed && { opacity: 0.78 },
-          ]}
-        >
-          <Ionicons name="options-outline" size={19} color={colors.text} />
-        </Pressable>
+        <View style={styles.headerBtns}>
+          <Pressable
+            onPress={onOpenSearch}
+            accessibilityLabel="Search festivals"
+            style={({ pressed }) => [
+              styles.settingsBtn,
+              shadowCard,
+              pressed && { opacity: 0.78 },
+            ]}
+          >
+            <Ionicons name="search-outline" size={19} color={colors.text} />
+          </Pressable>
+          <Pressable
+            onPress={onOpenSettings}
+            accessibilityLabel="Open planner settings"
+            style={({ pressed }) => [
+              styles.settingsBtn,
+              shadowCard,
+              pressed && { opacity: 0.78 },
+            ]}
+          >
+            <Ionicons name="options-outline" size={19} color={colors.text} />
+          </Pressable>
+        </View>
       </View>
 
       {/* Hero Task Progress Card */}
@@ -566,6 +581,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
+  },
+  headerBtns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   heroCard: {
     backgroundColor: '#1E1B4B',
