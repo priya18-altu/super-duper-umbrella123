@@ -16,7 +16,6 @@ import { colors, radius, shadowFloating } from './src/theme';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { EventDetailModal } from './src/components/EventDetailModal';
-import { FestivalInfoModal } from './src/components/FestivalInfoModal';
 import { FestivalSearchModal } from './src/components/FestivalSearchModal';
 import { EventFormModal } from './src/components/EventFormModal';
 import { ExpenseFormModal } from './src/components/ExpenseFormModal';
@@ -24,6 +23,7 @@ import { SettingsModal } from './src/components/SettingsModal';
 import { ConfirmModal } from './src/components/ConfirmModal';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
+import { FestivalDetailScreen } from './src/screens/FestivalDetailScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
 import { ChecklistScreen } from './src/screens/ChecklistScreen';
@@ -54,6 +54,7 @@ const PlanivaShell: React.FC = () => {
     updateEvent,
     deleteEvent,
     setEventRsvp,
+    cycleEventRsvp,
     addExpense,
     updateExpense,
     deleteExpense,
@@ -69,6 +70,7 @@ const PlanivaShell: React.FC = () => {
   const [selectedInfoFestival, setSelectedInfoFestival] = useState<Festival | null>(null);
   const [searchVisible, setSearchVisible] = useState(false);
   const [focusedFestivalName, setFocusedFestivalName] = useState<string | null>(null);
+  const [defaultFestivalName, setDefaultFestivalName] = useState<string | undefined>(undefined);
   const [authScreen, setAuthScreen] = useState<'login' | 'register' | null>(null);
   const [hasDismissedAuth, setHasDismissedAuth] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -101,9 +103,10 @@ const PlanivaShell: React.FC = () => {
     return expenses.some((exp) => exp.linkedEventId === selectedEvent.id);
   }, [expenses, selectedEvent]);
 
-  const openAddEvent = (date?: string) => {
+  const openAddEvent = (date?: string, festivalName?: string) => {
     setEditingEvent(null);
     setDefaultEventDate(date);
+    setDefaultFestivalName(festivalName);
     setEventFormVisible(true);
   };
 
@@ -269,63 +272,80 @@ const PlanivaShell: React.FC = () => {
         <StatusBar style="dark" />
 
         <View style={styles.screenContainer}>
-          {activeTab === 'home' && (
-            <HomeScreen
+          {selectedInfoFestival ? (
+            <FestivalDetailScreen
+              festival={selectedInfoFestival}
+              events={events}
+              currencySymbol={profile.currencySymbol}
+              clashMap={clashMap}
+              onBack={() => setSelectedInfoFestival(null)}
               onOpenEvent={(evt) => setSelectedEventId(evt.id)}
-              onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
-              onOpenSearch={() => setSearchVisible(true)}
-              onAddEvent={() => openAddEvent()}
-              onOpenSettings={() => setSettingsVisible(true)}
-              onOpenRegister={() =>
-                setAuthScreen(isAuthenticated ? 'register' : 'login')
+              onToggleRsvp={(id) => cycleEventRsvp(id)}
+              onAddEventForFestival={(fest) =>
+                openAddEvent(fest.startDate, fest.name)
               }
-              onJumpToTab={setActiveTab}
-              focusedFestivalName={focusedFestivalName}
-              onClearFocusedFestival={() => setFocusedFestivalName(null)}
             />
-          )}
-          {activeTab === 'dashboard' && (
-            <DashboardScreen
-              onOpenEvent={(evt) => setSelectedEventId(evt.id)}
-              onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
-              onOpenSearch={() => setSearchVisible(true)}
-              onJumpToTab={setActiveTab}
-              onOpenSettings={() => setSettingsVisible(true)}
-            />
-          )}
-          {activeTab === 'schedule' && (
-            <ScheduleScreen
-              onOpenEvent={(evt) => setSelectedEventId(evt.id)}
-              onAddEventForDate={(date) => openAddEvent(date)}
-            />
-          )}
-          {activeTab === 'budget' && (
-            <BudgetScreen
-              onAddExpense={openAddExpense}
-              onEditExpense={openEditExpense}
-              onRequestDeleteExpense={handleRequestDeleteExpense}
-              onOpenSettings={() => setSettingsVisible(true)}
-            />
-          )}
-          {activeTab === 'checklist' && <ChecklistScreen />}
+          ) : (
+            <>
+              {activeTab === 'home' && (
+                <HomeScreen
+                  onOpenEvent={(evt) => setSelectedEventId(evt.id)}
+                  onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
+                  onOpenSearch={() => setSearchVisible(true)}
+                  onAddEvent={() => openAddEvent()}
+                  onOpenSettings={() => setSettingsVisible(true)}
+                  onOpenRegister={() =>
+                    setAuthScreen(isAuthenticated ? 'register' : 'login')
+                  }
+                  onJumpToTab={setActiveTab}
+                  focusedFestivalName={focusedFestivalName}
+                  onClearFocusedFestival={() => setFocusedFestivalName(null)}
+                />
+              )}
+              {activeTab === 'dashboard' && (
+                <DashboardScreen
+                  onOpenEvent={(evt) => setSelectedEventId(evt.id)}
+                  onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
+                  onOpenSearch={() => setSearchVisible(true)}
+                  onJumpToTab={setActiveTab}
+                  onOpenSettings={() => setSettingsVisible(true)}
+                />
+              )}
+              {activeTab === 'schedule' && (
+                <ScheduleScreen
+                  onOpenEvent={(evt) => setSelectedEventId(evt.id)}
+                  onAddEventForDate={(date) => openAddEvent(date)}
+                />
+              )}
+              {activeTab === 'budget' && (
+                <BudgetScreen
+                  onAddExpense={openAddExpense}
+                  onEditExpense={openEditExpense}
+                  onRequestDeleteExpense={handleRequestDeleteExpense}
+                  onOpenSettings={() => setSettingsVisible(true)}
+                />
+              )}
+              {activeTab === 'checklist' && <ChecklistScreen />}
 
-          {/* Floating Quick Add Button */}
-          {showFab && (
-            <Pressable
-              accessibilityLabel={
-                activeTab === 'budget' ? 'Add expense' : 'Add festival event'
-              }
-              onPress={() =>
-                activeTab === 'budget' ? openAddExpense() : openAddEvent()
-              }
-              style={({ pressed }) => [
-                styles.fab,
-                shadowFloating,
-                pressed && { transform: [{ scale: 0.94 }] },
-              ]}
-            >
-              <Ionicons name="add" size={28} color="#FFFFFF" />
-            </Pressable>
+              {/* Floating Quick Add Button */}
+              {showFab && (
+                <Pressable
+                  accessibilityLabel={
+                    activeTab === 'budget' ? 'Add expense' : 'Add festival event'
+                  }
+                  onPress={() =>
+                    activeTab === 'budget' ? openAddExpense() : openAddEvent()
+                  }
+                  style={({ pressed }) => [
+                    styles.fab,
+                    shadowFloating,
+                    pressed && { transform: [{ scale: 0.94 }] },
+                  ]}
+                >
+                  <Ionicons name="add" size={28} color="#FFFFFF" />
+                </Pressable>
+              )}
+            </>
           )}
 
           {/* Toast Feedback Banner */}
@@ -337,12 +357,14 @@ const PlanivaShell: React.FC = () => {
           )}
         </View>
 
-        <BottomTabBar
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          clashCount={clashCount}
-          pendingChecklistCount={pendingChecklistCount}
-        />
+        {!selectedInfoFestival && (
+          <BottomTabBar
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            clashCount={clashCount}
+            pendingChecklistCount={pendingChecklistCount}
+          />
+        )}
 
         {/* Modals */}
         <EventDetailModal
@@ -382,35 +404,17 @@ const PlanivaShell: React.FC = () => {
           events={events}
           onClose={() => setSearchVisible(false)}
           onSelectFestival={(fest) => {
+            setSelectedInfoFestival(null);
             setFocusedFestivalName(fest.name);
             setActiveTab('home');
           }}
           onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
         />
 
-        <FestivalInfoModal
-          visible={Boolean(selectedInfoFestival)}
-          festival={selectedInfoFestival}
-          eventCount={
-            selectedInfoFestival
-              ? events.filter(
-                  (e) =>
-                    e.festivalName.trim().toLowerCase() ===
-                    selectedInfoFestival.name.trim().toLowerCase()
-                ).length
-              : 0
-          }
-          onClose={() => setSelectedInfoFestival(null)}
-          onExploreEvents={(fest) => {
-            setFocusedFestivalName(fest.name);
-            setActiveTab('home');
-          }}
-        />
-
         <EventFormModal
           visible={eventFormVisible}
           editingEvent={editingEvent}
-          defaultFestivalName={profile.activeFestivalName}
+          defaultFestivalName={defaultFestivalName ?? profile.activeFestivalName}
           defaultDate={defaultEventDate}
           currencySymbol={profile.currencySymbol}
           onClose={() => setEventFormVisible(false)}

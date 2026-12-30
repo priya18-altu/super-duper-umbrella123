@@ -73,11 +73,21 @@ export interface StudentProfile {
   currencySymbol: string;
 }
 
+export type FestivalImageKey =
+  | 'aura'
+  | 'heritage'
+  | 'byteforge'
+  | 'native'
+  | 'palette'
+  | 'neon';
+
 export interface Festival {
   id: string;
   name: string;
   category: FestivalCategory;
   tagline: string;
+  description: string;
+  imageKey?: FestivalImageKey;
   campus: string;
   /** YYYY-MM-DD */
   startDate: string;

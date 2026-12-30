@@ -8,6 +8,9 @@ export function createSeedFestivals(): Festival[] {
       name: 'Aura Campus Fest',
       category: 'Campus',
       tagline: 'Music, food trucks & rooftop vibes',
+      description:
+        'Three days of pure campus energy combining live student bands, street food night markets, creative workshops, and a rooftop silent disco under twinkling string lights. Designed for students to unwind, discover new clubs, and make unforgettable semester memories.',
+      imageKey: 'aura',
       campus: 'Main Quad',
       startDate: addDaysISO(2),
       endDate: addDaysISO(4),
@@ -35,6 +38,9 @@ export function createSeedFestivals(): Festival[] {
       name: 'Diya & Lantern Heritage',
       category: 'Traditional',
       tagline: 'Classical music, lamps & folk feasts',
+      description:
+        'An enchanting traditional evening celebration filled with rows of glowing clay oil lamps, vibrant floral rangoli art, classical melodies, and festive sweets. Open to every student eager to experience timeless heritage customs in a warm community setting.',
+      imageKey: 'heritage',
       campus: 'Heritage Courtyard',
       startDate: addDaysISO(5),
       endDate: addDaysISO(7),
@@ -62,6 +68,9 @@ export function createSeedFestivals(): Festival[] {
       name: 'ByteForge TechFest',
       category: 'Tech',
       tagline: 'Hackathons, AI demos & robotics',
+      description:
+        'The campus playground for builders, designers, and curious minds. Team up for beginner-friendly hackathons, cheer at RoboWars arena matches, explore interactive AI & VR booths, and demo your latest project alongside alumni mentors.',
+      imageKey: 'byteforge',
       campus: 'Innovation Block',
       startDate: addDaysISO(6),
       endDate: addDaysISO(8),
@@ -89,6 +98,9 @@ export function createSeedFestivals(): Festival[] {
       name: 'Roots Native Harvest',
       category: 'Native',
       tagline: 'Indigenous crafts, stories & drums',
+      description:
+        'A welcoming outdoor gathering honoring seasonal abundance, native artistry, and community storytelling. Spend the afternoon exploring handcrafted weaving stalls, sharing herbal tea, listening to elders’ stories, and joining the sunset harvest drum circle.',
+      imageKey: 'native',
       campus: 'South Meadow',
       startDate: addDaysISO(9),
       endDate: addDaysISO(10),
@@ -116,6 +128,9 @@ export function createSeedFestivals(): Festival[] {
       name: 'Palette Cultural Week',
       category: 'Cultural',
       tagline: 'Dance, indie film & street murals',
+      description:
+        'Four vivid days celebrating diversity through visual art, cinema, poetry, and movement. Add your own brushstroke to the community mural, catch a midnight indie short-film screening on the lawn, and cheer on multicultural dance troupes.',
+      imageKey: 'palette',
       campus: 'Arts Courtyard',
       startDate: addDaysISO(11),
       endDate: addDaysISO(14),
@@ -143,6 +158,9 @@ export function createSeedFestivals(): Festival[] {
       name: 'Neon Beats Night',
       category: 'Music',
       tagline: 'Open-air DJ sets & student bands',
+      description:
+        'Close out the festival season under glowing violet and coral spotlights at the open-air amphitheatre. Enjoy back-to-back sets from rising campus DJs, live synth-pop performances, vinyl swaps, and a synchronized wristband light wave finale.',
+      imageKey: 'neon',
       campus: 'Amphitheatre',
       startDate: addDaysISO(17),
       endDate: addDaysISO(18),

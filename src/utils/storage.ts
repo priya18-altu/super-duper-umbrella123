@@ -47,6 +47,12 @@ export async function loadPlanivaState(): Promise<PlanivaState | null> {
             return {
               ...f,
               category: inferFestivalCategory(f),
+              description:
+                f.description ||
+                match?.description ||
+                f.tagline ||
+                'Join fellow students for an unforgettable campus festival experience.',
+              imageKey: f.imageKey || match?.imageKey,
               history:
                 f.history ||
                 match?.history ||

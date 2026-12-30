@@ -395,6 +395,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
             ? evt.category
             : 'Campus',
         tagline: `Events at ${evt.venue}`,
+        description: `Student-added festival featuring ${evt.title} and surrounding activities at ${evt.venue}.`,
         campus: state.profile.campusName,
         startDate: evt.date,
         endDate: evt.date,

@@ -536,8 +536,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onPress={() => onOpenFestivalInfo(selectedFestObj)}
                 style={styles.aboutFestBtn}
               >
-                <Ionicons name="book-outline" size={14} color={colors.indigo} />
-                <Text style={styles.aboutFestBtnText}>History & Traditions</Text>
+                <Ionicons name="images-outline" size={14} color={colors.indigo} />
+                <Text style={styles.aboutFestBtnText}>Festival Details</Text>
               </Pressable>
             );
           })()}

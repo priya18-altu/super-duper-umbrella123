@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Festival } from '../types';
 import { colors, FESTIVAL_CATEGORY_META, radius, spacing } from '../theme';
 import { formatDayMonth, getDaysUntil } from '../utils/date';
+import { getFestivalImage } from '../utils/festivalImages';
 
 interface FestivalCardProps {
   festival: Festival;
@@ -33,6 +34,7 @@ export const FestivalCard: React.FC<FestivalCardProps> = ({
   const countdownLabel =
     days > 0 ? `${days}d left` : days === 0 ? 'Today!' : 'Live / Past';
   const catMeta = FESTIVAL_CATEGORY_META[festival.category];
+  const heroImage = getFestivalImage(festival.imageKey);
 
   return (
     <Pressable
@@ -48,14 +50,27 @@ export const FestivalCard: React.FC<FestivalCardProps> = ({
         pressed && { opacity: 0.92, transform: [{ scale: 0.985 }] },
       ]}
     >
-      {/* Decorative Ambient Shapes */}
-      <View
-        style={[
-          styles.glowCircle,
-          { backgroundColor: festival.accentColor },
-        ]}
-      />
-      <View style={styles.subtleRing} />
+      {/* Background Banner Image or Decorative Ambient Shapes */}
+      {heroImage ? (
+        <>
+          <Image
+            source={heroImage}
+            style={styles.bgImage}
+            resizeMode="cover"
+          />
+          <View style={styles.bgScrim} />
+        </>
+      ) : (
+        <>
+          <View
+            style={[
+              styles.glowCircle,
+              { backgroundColor: festival.accentColor },
+            ]}
+          />
+          <View style={styles.subtleRing} />
+        </>
+      )}
 
       <View style={styles.topRow}>
         <View style={[styles.iconTile, { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
@@ -125,7 +140,7 @@ export const FestivalCard: React.FC<FestivalCardProps> = ({
           ]}
         >
           <Ionicons name="information-circle-outline" size={13} color="#FFFFFF" />
-          <Text style={styles.infoPillText}>Info</Text>
+          <Text style={styles.infoPillText}>Details</Text>
         </Pressable>
       </View>
     </Pressable>
@@ -146,6 +161,23 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.14,
     shadowRadius: 12,
     elevation: 4,
+  },
+  bgImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  bgScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.46)',
   },
   glowCircle: {
     position: 'absolute',
