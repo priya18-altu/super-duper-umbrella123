@@ -26,6 +26,7 @@ import { PlanivaLogo } from '../components/PlanivaLogo';
 interface DashboardScreenProps {
   onOpenEvent: (event: FestivalEvent) => void;
   onOpenFestivalInfo: (festival: Festival) => void;
+  onCreateFestival: () => void;
   onOpenSearch: () => void;
   onJumpToTab: (tab: TabKey) => void;
   onOpenSettings: () => void;
@@ -34,6 +35,7 @@ interface DashboardScreenProps {
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onOpenEvent,
   onOpenFestivalInfo,
+  onCreateFestival,
   onOpenSearch,
   onJumpToTab,
   onOpenSettings,
@@ -269,9 +271,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       {/* Festival Plans Progress Section */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Festival Plans</Text>
-        <Pressable onPress={() => onJumpToTab('home')} style={styles.linkPill}>
-          <Text style={styles.linkPillText}>Explore all</Text>
-          <Ionicons name="arrow-forward" size={12} color={colors.indigo} />
+        <Pressable onPress={onCreateFestival} style={styles.createFestPill}>
+          <Ionicons name="add" size={14} color="#FFFFFF" />
+          <Text style={styles.createFestPillText}>Create plan</Text>
         </Pressable>
       </View>
 
@@ -770,6 +772,20 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: colors.indigo,
+  },
+  createFestPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+  },
+  createFestPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   cardBlock: {
     backgroundColor: colors.surface,

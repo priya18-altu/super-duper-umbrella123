@@ -33,6 +33,8 @@ interface FestivalDetailScreenProps {
   currencySymbol: string;
   clashMap: Record<string, string[]>;
   onBack: () => void;
+  onEditFestival: (festival: Festival) => void;
+  onDeleteFestival: (festival: Festival) => void;
   onOpenEvent: (event: FestivalEvent) => void;
   onToggleRsvp: (eventId: string) => void;
   onAddEventForFestival: (festival: Festival) => void;
@@ -52,6 +54,8 @@ export const FestivalDetailScreen: React.FC<FestivalDetailScreenProps> = ({
   currencySymbol,
   clashMap,
   onBack,
+  onEditFestival,
+  onDeleteFestival,
   onOpenEvent,
   onToggleRsvp,
   onAddEventForFestival,
@@ -116,11 +120,33 @@ export const FestivalDetailScreen: React.FC<FestivalDetailScreenProps> = ({
               <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
             </Pressable>
 
-            <View style={styles.countdownPill}>
-              <Ionicons name="flame" size={12} color="#FFFFFF" />
-              <Text style={styles.countdownPillText}>
-                {formatCountdownLabel(festival.startDate)}
-              </Text>
+            <View style={styles.topRightRow}>
+              <Pressable
+                onPress={() => onEditFestival(festival)}
+                accessibilityLabel="Edit festival plan"
+                style={({ pressed }) => [
+                  styles.circleBtn,
+                  pressed && { opacity: 0.78 },
+                ]}
+              >
+                <Ionicons name="create-outline" size={18} color="#FFFFFF" />
+              </Pressable>
+              <Pressable
+                onPress={() => onDeleteFestival(festival)}
+                accessibilityLabel="Delete festival plan"
+                style={({ pressed }) => [
+                  styles.circleBtn,
+                  pressed && { opacity: 0.78 },
+                ]}
+              >
+                <Ionicons name="trash-outline" size={17} color="#FECACA" />
+              </Pressable>
+              <View style={styles.countdownPill}>
+                <Ionicons name="flame" size={12} color="#FFFFFF" />
+                <Text style={styles.countdownPillText}>
+                  {formatCountdownLabel(festival.startDate)}
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -421,6 +447,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
+  },
+  topRightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   circleBtn: {
     width: 40,

@@ -108,6 +108,7 @@ export interface Festival {
   traditions: string[];
   celebrations: string[];
   culturalTip: string;
+  isCustom?: boolean;
 }
 
 export interface RegisteredUser {

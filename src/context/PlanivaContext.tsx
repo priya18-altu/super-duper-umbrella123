@@ -47,6 +47,11 @@ interface PlanivaContextValue {
   savedCount: number;
   checklistDoneCount: number;
 
+  // Festival plan actions
+  addFestival: (data: Omit<Festival, 'id'>) => Festival;
+  updateFestival: (id: string, patch: Partial<Omit<Festival, 'id'>>) => void;
+  deleteFestival: (id: string) => void;
+
   // Event actions
   addEvent: (data: Omit<FestivalEvent, 'id'>) => void;
   updateEvent: (id: string, patch: Partial<Omit<FestivalEvent, 'id'>>) => void;
@@ -105,6 +110,54 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!isHydrated) return;
     savePlanivaState(state);
   }, [state, isHydrated]);
+
+  const addFestival = useCallback((data: Omit<Festival, 'id'>): Festival => {
+    const newFestival: Festival = {
+      ...data,
+      id: makeId('fest'),
+      isCustom: true,
+    };
+    setState((prev) => ({
+      ...prev,
+      festivals: [...prev.festivals, newFestival],
+    }));
+    return newFestival;
+  }, []);
+
+  const updateFestival = useCallback(
+    (id: string, patch: Partial<Omit<Festival, 'id'>>) => {
+      setState((prev) => {
+        const existing = prev.festivals.find((f) => f.id === id);
+        if (!existing) return prev;
+        const oldName = existing.name;
+        const newName = patch.name ?? oldName;
+        return {
+          ...prev,
+          festivals: prev.festivals.map((f) =>
+            f.id === id ? { ...f, ...patch } : f
+          ),
+          // Keep linked events synchronized if the festival is renamed
+          events:
+            oldName !== newName
+              ? prev.events.map((e) =>
+                  e.festivalName.trim().toLowerCase() ===
+                  oldName.trim().toLowerCase()
+                    ? { ...e, festivalName: newName }
+                    : e
+                )
+              : prev.events,
+        };
+      });
+    },
+    []
+  );
+
+  const deleteFestival = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      festivals: prev.festivals.filter((f) => f.id !== id),
+    }));
+  }, []);
 
   const addEvent = useCallback((data: Omit<FestivalEvent, 'id'>) => {
     const newEvent: FestivalEvent = { ...data, id: makeId('evt') };
@@ -435,6 +488,9 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       goingCount,
       savedCount,
       checklistDoneCount,
+      addFestival,
+      updateFestival,
+      deleteFestival,
       addEvent,
       updateEvent,
       deleteEvent,
@@ -464,6 +520,9 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       goingCount,
       savedCount,
       checklistDoneCount,
+      addFestival,
+      updateFestival,
+      deleteFestival,
       addEvent,
       updateEvent,
       deleteEvent,

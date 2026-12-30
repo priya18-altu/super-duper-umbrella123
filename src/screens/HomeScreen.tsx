@@ -40,6 +40,7 @@ import { PlanivaLogo } from '../components/PlanivaLogo';
 interface HomeScreenProps {
   onOpenEvent: (event: FestivalEvent) => void;
   onOpenFestivalInfo: (festival: Festival) => void;
+  onCreateFestival: () => void;
   onOpenSearch: () => void;
   onAddEvent: () => void;
   onOpenSettings: () => void;
@@ -52,6 +53,7 @@ interface HomeScreenProps {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenEvent,
   onOpenFestivalInfo,
+  onCreateFestival,
   onOpenSearch,
   onAddEvent,
   onOpenSettings,
@@ -454,7 +456,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Text style={styles.clearFilterText}>Show all</Text>
           </Pressable>
         ) : (
-          <Text style={styles.swipeHint}>Swipe →</Text>
+          <Pressable onPress={onCreateFestival} style={styles.inlineAdd}>
+            <Ionicons name="add" size={15} color={colors.primary} />
+            <Text style={styles.inlineAddText}>New plan</Text>
+          </Pressable>
         )}
       </View>
 

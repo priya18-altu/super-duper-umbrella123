@@ -17,6 +17,7 @@ import { BottomTabBar } from './src/components/BottomTabBar';
 import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { EventDetailModal } from './src/components/EventDetailModal';
 import { FestivalSearchModal } from './src/components/FestivalSearchModal';
+import { FestivalPlanFormModal } from './src/components/FestivalPlanFormModal';
 import { EventFormModal } from './src/components/EventFormModal';
 import { ExpenseFormModal } from './src/components/ExpenseFormModal';
 import { SettingsModal } from './src/components/SettingsModal';
@@ -50,6 +51,9 @@ const PlanivaShell: React.FC = () => {
     checklist,
     clashMap,
     checklistDoneCount,
+    addFestival,
+    updateFestival,
+    deleteFestival,
     addEvent,
     updateEvent,
     deleteEvent,
@@ -68,6 +72,8 @@ const PlanivaShell: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [selectedInfoFestival, setSelectedInfoFestival] = useState<Festival | null>(null);
+  const [festivalPlanFormVisible, setFestivalPlanFormVisible] = useState(false);
+  const [editingFestival, setEditingFestival] = useState<Festival | null>(null);
   const [searchVisible, setSearchVisible] = useState(false);
   const [focusedFestivalName, setFocusedFestivalName] = useState<string | null>(null);
   const [defaultFestivalName, setDefaultFestivalName] = useState<string | undefined>(undefined);
@@ -151,6 +157,46 @@ const PlanivaShell: React.FC = () => {
       addExpense(data);
       showToast('Expense logged in Budget');
     }
+  };
+
+  const openCreateFestival = () => {
+    setEditingFestival(null);
+    setFestivalPlanFormVisible(true);
+  };
+
+  const openEditFestival = (festival: Festival) => {
+    setEditingFestival(festival);
+    setFestivalPlanFormVisible(true);
+  };
+
+  const handleFestivalPlanSubmit = (
+    data: Omit<Festival, 'id'>,
+    existingId?: string
+  ) => {
+    if (existingId) {
+      updateFestival(existingId, data);
+      setSelectedInfoFestival({ ...data, id: existingId });
+      showToast('Festival plan updated');
+    } else {
+      const created = addFestival(data);
+      setSelectedInfoFestival(created);
+      showToast('Festival plan created!');
+    }
+  };
+
+  const handleRequestDeleteFestival = (festival: Festival) => {
+    setConfirmState({
+      title: 'Delete festival plan?',
+      message: `Remove "${festival.name}" from your festival plans?`,
+      confirmLabel: 'Delete',
+      destructive: true,
+      onConfirm: () => {
+        deleteFestival(festival.id);
+        setSelectedInfoFestival(null);
+        setConfirmState(null);
+        showToast('Festival plan deleted');
+      },
+    });
   };
 
   const handleRequestDeleteEvent = (event: FestivalEvent) => {
@@ -279,6 +325,8 @@ const PlanivaShell: React.FC = () => {
               currencySymbol={profile.currencySymbol}
               clashMap={clashMap}
               onBack={() => setSelectedInfoFestival(null)}
+              onEditFestival={openEditFestival}
+              onDeleteFestival={handleRequestDeleteFestival}
               onOpenEvent={(evt) => setSelectedEventId(evt.id)}
               onToggleRsvp={(id) => cycleEventRsvp(id)}
               onAddEventForFestival={(fest) =>
@@ -291,6 +339,7 @@ const PlanivaShell: React.FC = () => {
                 <HomeScreen
                   onOpenEvent={(evt) => setSelectedEventId(evt.id)}
                   onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
+                  onCreateFestival={openCreateFestival}
                   onOpenSearch={() => setSearchVisible(true)}
                   onAddEvent={() => openAddEvent()}
                   onOpenSettings={() => setSettingsVisible(true)}
@@ -306,6 +355,7 @@ const PlanivaShell: React.FC = () => {
                 <DashboardScreen
                   onOpenEvent={(evt) => setSelectedEventId(evt.id)}
                   onOpenFestivalInfo={(fest) => setSelectedInfoFestival(fest)}
+                  onCreateFestival={openCreateFestival}
                   onOpenSearch={() => setSearchVisible(true)}
                   onJumpToTab={setActiveTab}
                   onOpenSettings={() => setSettingsVisible(true)}
@@ -396,6 +446,14 @@ const PlanivaShell: React.FC = () => {
           onRequestDelete={() =>
             selectedEvent && handleRequestDeleteEvent(selectedEvent)
           }
+        />
+
+        <FestivalPlanFormModal
+          visible={festivalPlanFormVisible}
+          editingFestival={editingFestival}
+          defaultCampus={profile.campusName}
+          onClose={() => setFestivalPlanFormVisible(false)}
+          onSubmit={handleFestivalPlanSubmit}
         />
 
         <FestivalSearchModal
