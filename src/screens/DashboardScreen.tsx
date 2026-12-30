@@ -440,9 +440,16 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   ]}
                 >
                   <View style={styles.taskCheckbox} />
-                  <Text style={styles.taskTitle} numberOfLines={1}>
-                    {task.title}
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.taskTitle} numberOfLines={1}>
+                      {task.title}
+                    </Text>
+                    {task.description.trim().length > 0 && (
+                      <Text style={styles.taskDesc} numberOfLines={1}>
+                        {task.description}
+                      </Text>
+                    )}
+                  </View>
                   <Text style={styles.taskGroupTag}>{task.group}</Text>
                 </Pressable>
               );
@@ -934,10 +941,14 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   taskTitle: {
-    flex: 1,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
+  },
+  taskDesc: {
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 1,
   },
   taskGroupTag: {
     fontSize: 10,

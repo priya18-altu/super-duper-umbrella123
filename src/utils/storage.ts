@@ -90,7 +90,10 @@ export async function loadPlanivaState(): Promise<PlanivaState | null> {
       festivals: migratedFestivals,
       events: parsed.events,
       expenses: parsed.expenses,
-      checklist: parsed.checklist,
+      checklist: parsed.checklist.map((item) => ({
+        ...item,
+        description: typeof item.description === 'string' ? item.description : '',
+      })),
     };
   } catch {
     return null;

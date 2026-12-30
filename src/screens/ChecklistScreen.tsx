@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePlaniva } from '../context/PlanivaContext';
-import { ChecklistGroup } from '../types';
+import { ChecklistGroup, ChecklistItem } from '../types';
 import {
   CHECKLIST_GROUP_META,
   CHECKLIST_GROUPS,
@@ -18,22 +18,28 @@ import {
   shadowCard,
   spacing,
 } from '../theme';
+import { TaskFormModal } from '../components/TaskFormModal';
 
 type FilterMode = 'all' | 'pending' | 'done';
 
 export const ChecklistScreen: React.FC = () => {
   const {
+    festivals,
     checklist,
     checklistDoneCount,
     addChecklistItem,
+    updateChecklistItem,
     toggleChecklistItem,
     deleteChecklistItem,
     resetChecklistChecks,
   } = usePlaniva();
 
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskDesc, setNewTaskDesc] = useState('');
   const [newTaskGroup, setNewTaskGroup] = useState<ChecklistGroup>('Essentials');
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingTask, setEditingTask] = useState<ChecklistItem | null>(null);
 
   const totalCount = checklist.length;
   const pct = totalCount > 0 ? Math.round((checklistDoneCount / totalCount) * 100) : 0;
@@ -53,10 +59,37 @@ export const ChecklistScreen: React.FC = () => {
     })).filter((section) => section.items.length > 0);
   }, [filteredItems]);
 
-  const handleAdd = () => {
+  const handleQuickAdd = () => {
     if (!newTaskTitle.trim()) return;
-    addChecklistItem(newTaskTitle, newTaskGroup);
+    addChecklistItem(newTaskTitle, newTaskGroup, newTaskDesc);
     setNewTaskTitle('');
+    setNewTaskDesc('');
+  };
+
+  const handleOpenAddModal = () => {
+    setEditingTask(null);
+    setModalVisible(true);
+  };
+
+  const handleOpenEditModal = (item: ChecklistItem) => {
+    setEditingTask(item);
+    setModalVisible(true);
+  };
+
+  const handleModalSubmit = (
+    data: {
+      title: string;
+      description: string;
+      group: ChecklistGroup;
+      festivalName?: string;
+    },
+    existingId?: string
+  ) => {
+    if (existingId) {
+      updateChecklistItem(existingId, data);
+    } else {
+      addChecklistItem(data.title, data.group, data.description, data.festivalName);
+    }
   };
 
   return (
@@ -67,24 +100,36 @@ export const ChecklistScreen: React.FC = () => {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Fest Checklist</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Festival Tasks</Text>
           <Text style={styles.subtitle}>
-            Pack smart and coordinate with your crew
+            Track prep tasks with details & reminders
           </Text>
         </View>
-        {checklistDoneCount > 0 && (
+        <View style={styles.headerActions}>
+          {checklistDoneCount > 0 && (
+            <Pressable
+              onPress={resetChecklistChecks}
+              style={({ pressed }) => [
+                styles.resetChip,
+                pressed && { opacity: 0.75 },
+              ]}
+            >
+              <Ionicons name="refresh" size={14} color={colors.textSecondary} />
+              <Text style={styles.resetChipText}>Reset</Text>
+            </Pressable>
+          )}
           <Pressable
-            onPress={resetChecklistChecks}
+            onPress={handleOpenAddModal}
             style={({ pressed }) => [
-              styles.resetChip,
-              pressed && { opacity: 0.75 },
+              styles.addHeaderBtn,
+              pressed && { opacity: 0.85 },
             ]}
           >
-            <Ionicons name="refresh" size={14} color={colors.textSecondary} />
-            <Text style={styles.resetChipText}>Uncheck</Text>
+            <Ionicons name="add" size={18} color="#FFFFFF" />
+            <Text style={styles.addHeaderText}>New Task</Text>
           </Pressable>
-        )}
+        </View>
       </View>
 
       {/* Progress Card */}
@@ -118,20 +163,30 @@ export const ChecklistScreen: React.FC = () => {
         )}
       </View>
 
-      {/* Quick Add Box */}
+      {/* Quick Add Box (Name + Description) */}
       <View style={[styles.addCard, shadowCard]}>
+        <Text style={styles.quickAddHeading}>Quick Add Task</Text>
+        <TextInput
+          value={newTaskTitle}
+          onChangeText={setNewTaskTitle}
+          placeholder="Task name (e.g. Bring lantern passes)"
+          placeholderTextColor={colors.textMuted}
+          style={styles.input}
+          returnKeyType="next"
+        />
         <View style={styles.inputRow}>
           <TextInput
-            value={newTaskTitle}
-            onChangeText={setNewTaskTitle}
-            onSubmitEditing={handleAdd}
-            placeholder="Add item or prep task..."
+            value={newTaskDesc}
+            onChangeText={setNewTaskDesc}
+            onSubmitEditing={handleQuickAdd}
+            placeholder="Task description or reminder notes..."
             placeholderTextColor={colors.textMuted}
-            style={styles.input}
+            style={[styles.input, { flex: 1 }]}
             returnKeyType="done"
           />
           <Pressable
-            onPress={handleAdd}
+            onPress={handleQuickAdd}
+            accessibilityLabel="Add task"
             style={({ pressed }) => [
               styles.addTaskBtn,
               !newTaskTitle.trim() && { opacity: 0.5 },
@@ -217,8 +272,8 @@ export const ChecklistScreen: React.FC = () => {
           <Text style={styles.emptyTitle}>Nothing here</Text>
           <Text style={styles.emptyDesc}>
             {filterMode === 'pending'
-              ? 'All checklist items are ticked off!'
-              : 'Add your first packing item or prep task above.'}
+              ? 'All festival tasks are completed!'
+              : 'Add a festival task with its name and description above.'}
           </Text>
         </View>
       ) : (
@@ -244,21 +299,24 @@ export const ChecklistScreen: React.FC = () => {
                     >
                       <Pressable
                         onPress={() => toggleChecklistItem(item.id)}
-                        style={styles.itemCheckArea}
+                        hitSlop={6}
+                        style={[
+                          styles.checkbox,
+                          item.done && {
+                            backgroundColor: colors.success,
+                            borderColor: colors.success,
+                          },
+                        ]}
                       >
-                        <View
-                          style={[
-                            styles.checkbox,
-                            item.done && {
-                              backgroundColor: colors.success,
-                              borderColor: colors.success,
-                            },
-                          ]}
-                        >
-                          {item.done && (
-                            <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-                          )}
-                        </View>
+                        {item.done && (
+                          <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                        )}
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => handleOpenEditModal(item)}
+                        style={styles.itemContent}
+                      >
                         <Text
                           style={[
                             styles.itemText,
@@ -267,6 +325,25 @@ export const ChecklistScreen: React.FC = () => {
                         >
                           {item.title}
                         </Text>
+                        {item.description.trim().length > 0 && (
+                          <Text
+                            style={[
+                              styles.itemDesc,
+                              item.done && styles.itemDescDone,
+                            ]}
+                            numberOfLines={2}
+                          >
+                            {item.description}
+                          </Text>
+                        )}
+                        {item.festivalName && (
+                          <View style={styles.festTag}>
+                            <Ionicons name="sparkles" size={10} color={colors.indigo} />
+                            <Text style={styles.festTagText} numberOfLines={1}>
+                              {item.festivalName}
+                            </Text>
+                          </View>
+                        )}
                       </Pressable>
 
                       <Pressable
@@ -284,6 +361,14 @@ export const ChecklistScreen: React.FC = () => {
           );
         })
       )}
+
+      <TaskFormModal
+        visible={modalVisible}
+        editingTask={editingTask}
+        festivals={festivals}
+        onClose={() => setModalVisible(false)}
+        onSubmit={handleModalSubmit}
+      />
     </ScrollView>
   );
 };
@@ -303,24 +388,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.lg,
+    gap: 8,
   },
   title: {
-    fontSize: 26,
+    fontSize: 25,
     fontWeight: '800',
     color: colors.text,
     letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textMuted,
     marginTop: 2,
     fontWeight: '500',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   resetChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
@@ -328,9 +419,23 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   resetChipText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
     color: colors.textSecondary,
+  },
+  addHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+  },
+  addHeaderText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   progressCard: {
     backgroundColor: colors.surface,
@@ -394,7 +499,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.md,
-    gap: 10,
+    gap: 8,
+  },
+  quickAddHeading: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   inputRow: {
     flexDirection: 'row',
@@ -402,7 +514,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   input: {
-    flex: 1,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
@@ -422,6 +533,7 @@ const styles = StyleSheet.create({
   },
   groupChipRow: {
     gap: 6,
+    marginTop: 2,
   },
   groupChip: {
     flexDirection: 'row',
@@ -493,7 +605,7 @@ const styles = StyleSheet.create({
   },
   itemRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingVertical: 13,
     paddingHorizontal: 14,
     gap: 10,
@@ -501,12 +613,6 @@ const styles = StyleSheet.create({
   itemBorder: {
     borderBottomWidth: 1,
     borderBottomColor: colors.surfaceAlt,
-  },
-  itemCheckArea: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
   },
   checkbox: {
     width: 22,
@@ -516,17 +622,45 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 1,
+  },
+  itemContent: {
+    flex: 1,
+    gap: 3,
   },
   itemText: {
-    flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
   itemTextDone: {
     color: colors.textMuted,
     textDecorationLine: 'line-through',
     fontWeight: '500',
+  },
+  itemDesc: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.textSecondary,
+  },
+  itemDescDone: {
+    color: colors.textMuted,
+  },
+  festTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: colors.indigoSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    marginTop: 2,
+  },
+  festTagText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.indigo,
   },
   emptyCard: {
     backgroundColor: colors.surface,

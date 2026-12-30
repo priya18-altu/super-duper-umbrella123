@@ -65,8 +65,17 @@ interface PlanivaContextValue {
   deleteExpense: (id: string) => void;
   logEventTicketExpense: (event: FestivalEvent) => boolean;
 
-  // Checklist actions
-  addChecklistItem: (title: string, group: ChecklistGroup) => void;
+  // Checklist / festival task actions
+  addChecklistItem: (
+    title: string,
+    group: ChecklistGroup,
+    description?: string,
+    festivalName?: string
+  ) => void;
+  updateChecklistItem: (
+    id: string,
+    patch: Partial<Omit<ChecklistItem, 'id'>>
+  ) => void;
   toggleChecklistItem: (id: string) => void;
   deleteChecklistItem: (id: string) => void;
   resetChecklistChecks: () => void;
@@ -269,18 +278,38 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const addChecklistItem = useCallback(
-    (title: string, group: ChecklistGroup) => {
+    (
+      title: string,
+      group: ChecklistGroup,
+      description = '',
+      festivalName?: string
+    ) => {
       const trimmed = title.trim();
       if (!trimmed) return;
+      const cleanFest = festivalName?.trim();
       const newItem: ChecklistItem = {
         id: makeId('chk'),
         title: trimmed,
+        description: description.trim(),
         group,
+        festivalName: cleanFest || undefined,
         done: false,
       };
       setState((prev) => ({
         ...prev,
         checklist: [...prev.checklist, newItem],
+      }));
+    },
+    []
+  );
+
+  const updateChecklistItem = useCallback(
+    (id: string, patch: Partial<Omit<ChecklistItem, 'id'>>) => {
+      setState((prev) => ({
+        ...prev,
+        checklist: prev.checklist.map((item) =>
+          item.id === id ? { ...item, ...patch } : item
+        ),
       }));
     },
     []
@@ -501,6 +530,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteExpense,
       logEventTicketExpense,
       addChecklistItem,
+      updateChecklistItem,
       toggleChecklistItem,
       deleteChecklistItem,
       resetChecklistChecks,
@@ -533,6 +563,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteExpense,
       logEventTicketExpense,
       addChecklistItem,
+      updateChecklistItem,
       toggleChecklistItem,
       deleteChecklistItem,
       resetChecklistChecks,

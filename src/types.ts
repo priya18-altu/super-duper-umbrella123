@@ -59,7 +59,9 @@ export type ChecklistGroup = 'Essentials' | 'Outfit' | 'Group' | 'Custom';
 export interface ChecklistItem {
   id: string;
   title: string;
+  description: string;
   group: ChecklistGroup;
+  festivalName?: string;
   done: boolean;
 }
 
